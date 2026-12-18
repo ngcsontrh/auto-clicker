@@ -1,0 +1,3 @@
+[*.cs]
+# Allow standard Method_Scenario_ExpectedResult naming in unit tests (CA1707)
+dotnet_diagnostic.CA1707.severity = none
