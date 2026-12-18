@@ -20,5 +20,6 @@ jobs:
         with:
           dotnet-version: 11.0.x
 
-      - name: Build
-        run: dotnet build .\AutoClicker\AutoClicker.csproj --configuration Release -p:Platform=x64
+      - name: Verify solution (build + tests)
+        shell: pwsh
+        run: .\scripts\verify.ps1 -Configuration Release -Platform x64

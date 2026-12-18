@@ -61,10 +61,12 @@ bld/
 # Visual Studio 2017 auto generated files
 Generated\ Files/
 
-# MSTest test Results
+# MSTest / UI Automation test Results
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
 *.trx
+test-results.json
+ui-test-artifacts/
 
 # NUnit
 *.VisualState.xml

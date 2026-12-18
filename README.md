@@ -15,20 +15,20 @@ Auto Clicker is a Windows desktop app for automating mouse clicks. Configure the
 ## Requirements
 
 - Windows 10 version 1809 (build 17763) or later.
-- The .NET SDK that supports the target framework in `AutoClicker/AutoClicker.csproj`.
+- The .NET SDK that supports the target framework in `Directory.Build.props`.
 
 ## Build and run
 
-From the repository root, build the solution:
+From the repository root, build and test the solution with the verification script:
 
 ```powershell
-dotnet build .\AutoClicker.slnx
+.\scripts\verify.ps1
 ```
 
 Run the app with:
 
 ```powershell
-dotnet run --project .\AutoClicker\AutoClicker.csproj
+dotnet run --project .\src\AutoClicker.Desktop\AutoClicker.Desktop.csproj
 ```
 
 ## Usage
