@@ -50,7 +50,7 @@ jobs:
 
       - name: Publish ${{ matrix.arch }}
         run: >-
-          dotnet publish .\AutoClicker\AutoClicker.csproj
+          dotnet publish .\src\AutoClicker.Desktop\AutoClicker.Desktop.csproj
           --configuration Release
           --runtime ${{ matrix.rid }}
           --self-contained true

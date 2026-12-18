@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Application
+    x:Class="AutoClicker.Desktop.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:AutoClicker.Desktop">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="StopButtonBackgroundBrush" Color="#C42B1C" />
+                    <SolidColorBrush x:Key="StopButtonBackgroundPointerOverBrush" Color="#B12618" />
+                    <SolidColorBrush x:Key="StopButtonBackgroundPressedBrush" Color="#9E2215" />
+                    <SolidColorBrush x:Key="StopButtonForegroundBrush" Color="#FFFFFF" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="StopButtonBackgroundBrush" Color="#C42B1C" />
+                    <SolidColorBrush x:Key="StopButtonBackgroundPointerOverBrush" Color="#D13438" />
+                    <SolidColorBrush x:Key="StopButtonBackgroundPressedBrush" Color="#A82417" />
+                    <SolidColorBrush x:Key="StopButtonForegroundBrush" Color="#FFFFFF" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="StopButtonBackgroundBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="StopButtonBackgroundPointerOverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="StopButtonBackgroundPressedBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="StopButtonForegroundBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <Style
+                x:Key="StopButtonStyle"
+                BasedOn="{StaticResource AccentButtonStyle}"
+                TargetType="Button">
+                <Setter Property="Background" Value="{ThemeResource StopButtonBackgroundBrush}" />
+                <Setter Property="Foreground" Value="{ThemeResource StopButtonForegroundBrush}" />
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

@@ -1,11 +1,19 @@
+// Hotkeys & Window Subclassing
 RegisterHotKey
 UnregisterHotKey
 SetWindowSubclass
 RemoveWindowSubclass
 DefSubclassProc
+VIRTUAL_KEY
+WM_HOTKEY
+WM_NCDESTROY
+
+// Mouse & Input Injection
 GetCursorPos
 SetCursorPos
 SendInput
+
+// Low-Level Hooks
 SetWindowsHookEx
 CallNextHookEx
 UnhookWindowsHookEx
@@ -18,5 +26,6 @@ WM_LBUTTONDOWN
 WM_LBUTTONUP
 WM_KEYDOWN
 WM_SYSKEYDOWN
-WM_HOTKEY
-WM_NCDESTROY
+
+// Window & DPI
+GetDpiForWindow

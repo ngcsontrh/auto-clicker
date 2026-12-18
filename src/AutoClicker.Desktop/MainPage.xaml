@@ -1,0 +1,407 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="AutoClicker.Desktop.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:AutoClicker.Desktop"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <ScrollViewer
+        HorizontalScrollBarVisibility="Disabled"
+        VerticalScrollBarVisibility="Auto">
+        <Grid Padding="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Inline status/error notification -->
+            <InfoBar
+                Grid.Row="0"
+                Margin="0,0,0,12"
+                AutomationProperties.AutomationId="StatusInfoBar"
+                IsOpen="{x:Bind ViewModel.IsErrorOpen, Mode=TwoWay}"
+                Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                Severity="Error"
+                Title="{x:Bind ViewModel.ErrorTitle, Mode=OneWay}" />
+
+            <Grid Grid.Row="1" RowSpacing="12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Click interval card -->
+                <Border
+                    Grid.Row="0"
+                Padding="16"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource OverlayCornerRadius}">
+                <StackPanel Spacing="12">
+                    <TextBlock
+                        x:Uid="ClickIntervalHeader"
+                        Style="{StaticResource BodyStrongTextBlockStyle}" />
+
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <NumberBox
+                                x:Uid="HoursNumberBox"
+                                Width="72"
+                                AutomationProperties.AutomationId="HoursNumberBox"
+                                LargeChange="10"
+                                Minimum="0"
+                                SmallChange="1"
+                                Value="{x:Bind ViewModel.IntervalHours, Mode=TwoWay}" />
+                            <TextBlock
+                                x:Uid="HoursLabel"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <NumberBox
+                                x:Uid="MinutesNumberBox"
+                                Width="72"
+                                AutomationProperties.AutomationId="MinutesNumberBox"
+                                LargeChange="10"
+                                Minimum="0"
+                                SmallChange="1"
+                                Value="{x:Bind ViewModel.IntervalMinutes, Mode=TwoWay}" />
+                            <TextBlock
+                                x:Uid="MinutesLabel"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <NumberBox
+                                x:Uid="SecondsNumberBox"
+                                Width="72"
+                                AutomationProperties.AutomationId="SecondsNumberBox"
+                                LargeChange="10"
+                                Minimum="0"
+                                SmallChange="1"
+                                Value="{x:Bind ViewModel.IntervalSeconds, Mode=TwoWay}" />
+                            <TextBlock
+                                x:Uid="SecondsLabel"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <NumberBox
+                                x:Uid="MillisecondsNumberBox"
+                                Width="80"
+                                AutomationProperties.AutomationId="MillisecondsNumberBox"
+                                LargeChange="100"
+                                Minimum="0"
+                                SmallChange="10"
+                                Value="{x:Bind ViewModel.IntervalMilliseconds, Mode=TwoWay}" />
+                            <TextBlock
+                                x:Uid="MillisecondsLabel"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel
+                        Orientation="Horizontal"
+                        Spacing="12">
+                        <CheckBox
+                            x:Uid="RandomOffsetCheckBox"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="RandomOffsetCheckBox"
+                            IsChecked="{x:Bind ViewModel.IsRandomOffsetEnabled, Mode=TwoWay}" />
+                        <NumberBox
+                            x:Uid="RandomOffsetNumberBox"
+                            Width="84"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="RandomOffsetNumberBox"
+                            IsEnabled="{x:Bind ViewModel.IsRandomOffsetEnabled, Mode=OneWay}"
+                            LargeChange="50"
+                            Minimum="0"
+                            SmallChange="10"
+                            Value="{x:Bind ViewModel.RandomOffsetMilliseconds, Mode=TwoWay}" />
+                        <TextBlock
+                            x:Uid="RandomOffsetMillisecondsLabel"
+                            VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Click options and repeat cards -->
+            <Grid
+                Grid.Row="1"
+                ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Click options -->
+                <Border
+                    Grid.Column="0"
+                    Padding="16"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource OverlayCornerRadius}">
+                    <StackPanel Spacing="12">
+                        <TextBlock
+                            x:Uid="ClickOptionsHeader"
+                            Style="{StaticResource BodyStrongTextBlockStyle}" />
+
+                        <Grid ColumnSpacing="12" RowSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock
+                                x:Uid="MouseButtonLabel"
+                                Grid.Row="0"
+                                Grid.Column="0"
+                                VerticalAlignment="Center" />
+                            <ComboBox
+                                x:Uid="MouseButtonComboBox"
+                                Grid.Row="0"
+                                Grid.Column="1"
+                                MinWidth="112"
+                                AutomationProperties.AutomationId="MouseButtonComboBox"
+                                SelectedIndex="{x:Bind ViewModel.MouseButtonIndex, Mode=TwoWay}">
+                                <ComboBoxItem x:Uid="MouseButtonLeftItem" />
+                                <ComboBoxItem x:Uid="MouseButtonRightItem" />
+                                <ComboBoxItem x:Uid="MouseButtonMiddleItem" />
+                            </ComboBox>
+
+                            <TextBlock
+                                x:Uid="ClickTypeLabel"
+                                Grid.Row="1"
+                                Grid.Column="0"
+                                VerticalAlignment="Center" />
+                            <ComboBox
+                                x:Uid="ClickTypeComboBox"
+                                Grid.Row="1"
+                                Grid.Column="1"
+                                MinWidth="112"
+                                AutomationProperties.AutomationId="ClickTypeComboBox"
+                                SelectedIndex="{x:Bind ViewModel.ClickTypeIndex, Mode=TwoWay}">
+                                <ComboBoxItem x:Uid="ClickTypeSingleItem" />
+                                <ComboBoxItem x:Uid="ClickTypeDoubleItem" />
+                            </ComboBox>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Click repeat -->
+                <Border
+                    Grid.Column="1"
+                    Padding="16"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource OverlayCornerRadius}">
+                    <StackPanel Spacing="12">
+                        <TextBlock
+                            x:Uid="ClickRepeatHeader"
+                            Style="{StaticResource BodyStrongTextBlockStyle}" />
+
+                        <StackPanel Spacing="8">
+                            <StackPanel
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal"
+                                Spacing="12">
+                                <RadioButton
+                                    x:Uid="RepeatFixedRadioButton"
+                                    AutomationProperties.AutomationId="RepeatFixedRadioButton"
+                                    GroupName="RepeatMode"
+                                    IsChecked="{x:Bind ViewModel.IsFixedRepeat, Mode=TwoWay}" />
+                                <NumberBox
+                                    x:Uid="RepeatCountNumberBox"
+                                    Width="104"
+                                    AutomationProperties.AutomationId="RepeatCountNumberBox"
+                                    IsEnabled="{x:Bind ViewModel.IsFixedRepeat, Mode=OneWay}"
+                                    LargeChange="10"
+                                    Minimum="1"
+                                    SmallChange="1"
+                                    SpinButtonPlacementMode="Inline"
+                                    Value="{x:Bind ViewModel.RepeatCount, Mode=TwoWay}" />
+                                <TextBlock
+                                    x:Uid="RepeatTimesLabel"
+                                    VerticalAlignment="Center" />
+                            </StackPanel>
+                            <RadioButton
+                                x:Uid="RepeatUntilStoppedRadioButton"
+                                AutomationProperties.AutomationId="RepeatUntilStoppedRadioButton"
+                                GroupName="RepeatMode"
+                                IsChecked="{x:Bind ViewModel.RepeatUntilStopped, Mode=TwoWay}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Cursor position and settings cards -->
+            <Grid
+                Grid.Row="2"
+                ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Cursor position -->
+                <Border
+                    Grid.Column="0"
+                    Padding="16"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource OverlayCornerRadius}">
+                    <StackPanel Spacing="12">
+                        <TextBlock
+                            x:Uid="CursorPositionHeader"
+                            Style="{StaticResource BodyStrongTextBlockStyle}" />
+
+                        <StackPanel Spacing="8">
+                            <RadioButton
+                                x:Uid="CurrentPositionRadioButton"
+                                AutomationProperties.AutomationId="CurrentPositionRadioButton"
+                                GroupName="CursorPosition"
+                                IsChecked="{x:Bind ViewModel.UseCurrentLocation, Mode=TwoWay}" />
+
+                            <StackPanel
+                                Orientation="Horizontal"
+                                Spacing="8">
+                                <RadioButton
+                                    x:Uid="PickLocationRadioButton"
+                                    MinWidth="0"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.AutomationId="PickLocationRadioButton"
+                                    GroupName="CursorPosition"
+                                    IsChecked="{x:Bind ViewModel.UseSelectedLocation, Mode=TwoWay}" />
+
+                                <Button
+                                    x:Uid="PickLocationButton"
+                                    Width="32"
+                                    Height="32"
+                                    Padding="0"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.AutomationId="PickLocationButton"
+                                    Command="{x:Bind ViewModel.PickLocationCommand}">
+                                    <FontIcon
+                                        FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                        FontSize="16"
+                                        Glyph="&#xE81D;" />
+                                </Button>
+                            </StackPanel>
+
+                            <StackPanel
+                                Margin="28,0,0,0"
+                                Orientation="Horizontal"
+                                Spacing="8">
+                                <TextBlock
+                                    x:Uid="CursorXLabel"
+                                    VerticalAlignment="Center" />
+                                <NumberBox
+                                    x:Uid="CursorXNumberBox"
+                                    Width="96"
+                                    AutomationProperties.AutomationId="CursorXNumberBox"
+                                    IsEnabled="{x:Bind ViewModel.UseSelectedLocation, Mode=OneWay}"
+                                    Value="{x:Bind ViewModel.CursorX, Mode=TwoWay}" />
+
+                                <TextBlock
+                                    x:Uid="CursorYLabel"
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center" />
+                                <NumberBox
+                                    x:Uid="CursorYNumberBox"
+                                    Width="96"
+                                    AutomationProperties.AutomationId="CursorYNumberBox"
+                                    IsEnabled="{x:Bind ViewModel.UseSelectedLocation, Mode=OneWay}"
+                                    Value="{x:Bind ViewModel.CursorY, Mode=TwoWay}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Settings -->
+                <Border
+                    Grid.Column="1"
+                    Padding="16"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{StaticResource OverlayCornerRadius}">
+                    <StackPanel Spacing="12">
+                        <TextBlock
+                            x:Uid="SettingsHeader"
+                            Style="{StaticResource BodyStrongTextBlockStyle}" />
+
+                        <Grid ColumnSpacing="12" RowSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock
+                                x:Uid="HotkeySettingLabel"
+                                Grid.Row="0"
+                                Grid.Column="0"
+                                VerticalAlignment="Center" />
+                            <Button
+                                x:Uid="HotkeySettingButton"
+                                Grid.Row="0"
+                                Grid.Column="1"
+                                MinWidth="112"
+                                HorizontalAlignment="Left"
+                                HorizontalContentAlignment="Left"
+                                AutomationProperties.AutomationId="HotkeySettingButton"
+                                Click="{x:Bind HotkeySettingButton_Click}"
+                                Content="{x:Bind ViewModel.HotkeyKey, Mode=OneWay}" />
+
+                            <TextBlock
+                                x:Uid="ThemeLabel"
+                                Grid.Row="1"
+                                Grid.Column="0"
+                                VerticalAlignment="Center" />
+                            <ComboBox
+                                x:Uid="ThemeModeComboBox"
+                                Grid.Row="1"
+                                Grid.Column="1"
+                                MinWidth="112"
+                                HorizontalAlignment="Left"
+                                AutomationProperties.AutomationId="ThemeModeComboBox"
+                                SelectedIndex="{x:Bind ViewModel.ThemeModeIndex, Mode=TwoWay}">
+                                <ComboBoxItem x:Uid="ThemeSystemItem" />
+                                <ComboBoxItem x:Uid="ThemeLightItem" />
+                                <ComboBoxItem x:Uid="ThemeDarkItem" />
+                            </ComboBox>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Start/stop primary action -->
+            <Button
+                x:Name="StartButton"
+                Grid.Row="3"
+                Height="40"
+                HorizontalAlignment="Stretch"
+                AutomationProperties.AutomationId="StartStopButton"
+                Command="{x:Bind ViewModel.ToggleRunningCommand}"
+                Content="{x:Bind ViewModel.StartStopText, Mode=OneWay}"
+                Style="{x:Bind local:MainPage.GetStartButtonStyle(ViewModel.IsRunning), Mode=OneWay}" />
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</Page>

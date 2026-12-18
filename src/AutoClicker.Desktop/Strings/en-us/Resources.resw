@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ClickIntervalHeader.Text" xml:space="preserve">
+    <value>Click interval</value>
+  </data>
+  <data name="ClickOptionsHeader.Text" xml:space="preserve">
+    <value>Click options</value>
+  </data>
+  <data name="ClickRepeatHeader.Text" xml:space="preserve">
+    <value>Click repeat</value>
+  </data>
+  <data name="CursorPositionHeader.Text" xml:space="preserve">
+    <value>Cursor position</value>
+  </data>
+  <data name="SettingsHeader.Text" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="HoursLabel.Text" xml:space="preserve">
+    <value>Hours</value>
+  </data>
+  <data name="HoursNumberBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Hours</value>
+  </data>
+  <data name="MinutesLabel.Text" xml:space="preserve">
+    <value>Mins</value>
+  </data>
+  <data name="MinutesNumberBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Minutes</value>
+  </data>
+  <data name="SecondsLabel.Text" xml:space="preserve">
+    <value>Secs</value>
+  </data>
+  <data name="SecondsNumberBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Seconds</value>
+  </data>
+  <data name="MillisecondsLabel.Text" xml:space="preserve">
+    <value>Milliseconds</value>
+  </data>
+  <data name="MillisecondsNumberBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Milliseconds</value>
+  </data>
+  <data name="RandomOffsetCheckBox.Content" xml:space="preserve">
+    <value>Random offset</value>
+  </data>
+  <data name="RandomOffsetNumberBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Random offset milliseconds</value>
+  </data>
+  <data name="RandomOffsetMillisecondsLabel.Text" xml:space="preserve">
+    <value>Milliseconds</value>
+  </data>
+  <data name="MouseButtonLabel.Text" xml:space="preserve">
+    <value>Mouse button:</value>
+  </data>
+  <data name="MouseButtonComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Mouse button</value>
+  </data>
+  <data name="MouseButtonLeftItem.Content" xml:space="preserve">
+    <value>Left</value>
+  </data>
+  <data name="MouseButtonRightItem.Content" xml:space="preserve">
+    <value>Right</value>
+  </data>
+  <data name="MouseButtonMiddleItem.Content" xml:space="preserve">
+    <value>Middle</value>
+  </data>
+  <data name="ClickTypeLabel.Text" xml:space="preserve">
+    <value>Click type:</value>
+  </data>
+  <data name="ClickTypeComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Click type</value>
+  </data>
+  <data name="ClickTypeSingleItem.Content" xml:space="preserve">
+    <value>Single</value>
+  </data>
+  <data name="ClickTypeDoubleItem.Content" xml:space="preserve">
+    <value>Double</value>
+  </data>
+  <data name="RepeatFixedRadioButton.Content" xml:space="preserve">
+    <value>Repeat</value>
+  </data>
+  <data name="RepeatCountNumberBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Repeat count</value>
+  </data>
+  <data name="RepeatTimesLabel.Text" xml:space="preserve">
+    <value>times</value>
+  </data>
+  <data name="RepeatUntilStoppedRadioButton.Content" xml:space="preserve">
+    <value>Repeat until stopped</value>
+  </data>
+  <data name="CurrentPositionRadioButton.Content" xml:space="preserve">
+    <value>Current position</value>
+  </data>
+  <data name="PickLocationRadioButton.Content" xml:space="preserve">
+    <value>Pick location</value>
+  </data>
+  <data name="PickLocationButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Move the pointer to the desired screen location and click. Press Esc to cancel.</value>
+  </data>
+  <data name="PickLocationButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Pick screen location</value>
+  </data>
+  <data name="CursorXLabel.Text" xml:space="preserve">
+    <value>X</value>
+  </data>
+  <data name="CursorXNumberBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Cursor X coordinate</value>
+  </data>
+  <data name="CursorYLabel.Text" xml:space="preserve">
+    <value>Y</value>
+  </data>
+  <data name="CursorYNumberBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Cursor Y coordinate</value>
+  </data>
+  <data name="HotkeySettingLabel.Text" xml:space="preserve">
+    <value>Hotkey setting:</value>
+  </data>
+  <data name="HotkeySettingButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Hotkey setting</value>
+  </data>
+  <data name="ThemeLabel.Text" xml:space="preserve">
+    <value>Theme:</value>
+  </data>
+  <data name="ThemeModeComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="ThemeSystemItem.Content" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="ThemeLightItem.Content" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="ThemeDarkItem.Content" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="StartButtonFormat" xml:space="preserve">
+    <value>Start ({0})</value>
+  </data>
+  <data name="StopButtonFormat" xml:space="preserve">
+    <value>Stop ({0})</value>
+  </data>
+  <data name="HotkeyDialogTitle" xml:space="preserve">
+    <value>Start/Stop hotkey</value>
+  </data>
+  <data name="HotkeyDialogPrimaryButton" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="HotkeyDialogCloseButton" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="HotkeyPickerAccessibleName" xml:space="preserve">
+    <value>Start/Stop hotkey</value>
+  </data>
+  <data name="ErrorTitleAutoClick" xml:space="preserve">
+    <value>Auto-click stopped</value>
+  </data>
+  <data name="ErrorTitleLocationPick" xml:space="preserve">
+    <value>Location picker unavailable</value>
+  </data>
+  <data name="ErrorTitleSettings" xml:space="preserve">
+    <value>Settings unavailable</value>
+  </data>
+  <data name="ErrorTitleHotkey" xml:space="preserve">
+    <value>Global hotkey unavailable</value>
+  </data>
+  <data name="ErrorLoadSettingsFormat" xml:space="preserve">
+    <value>Could not load settings: {0}</value>
+  </data>
+  <data name="ErrorLoadHotkeyFormat" xml:space="preserve">
+    <value>Could not load the saved hotkey: {0}</value>
+  </data>
+  <data name="ErrorSaveSettingsFormat" xml:space="preserve">
+    <value>Could not save settings: {0}</value>
+  </data>
+  <data name="ErrorInvalidMouseButton" xml:space="preserve">
+    <value>Select a valid mouse button.</value>
+  </data>
+  <data name="ErrorInvalidClickType" xml:space="preserve">
+    <value>Select a valid click type.</value>
+  </data>
+  <data name="ErrorInvalidRepeatCount" xml:space="preserve">
+    <value>Repeat count must be at least 1.</value>
+  </data>
+  <data name="ErrorInvalidInterval" xml:space="preserve">
+    <value>Click interval must be a non-negative, finite value.</value>
+  </data>
+  <data name="ErrorInvalidRandomOffset" xml:space="preserve">
+    <value>Random offset must be a non-negative, finite value.</value>
+  </data>
+  <data name="ErrorAutoClickStoppedFormat" xml:space="preserve">
+    <value>Auto-click stopped: {0}</value>
+  </data>
+</root>
