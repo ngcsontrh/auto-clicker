@@ -11,7 +11,7 @@
   <Identity
     Name="fc709dd4-824d-42c3-8053-5ce937e3d3b3"
     Publisher="CN=Son Trinh"
-    Version="1.0.0.0" />
+    Version="1.0.3.0" />
 
   <mp:PhoneIdentity PhoneProductId="fc709dd4-824d-42c3-8053-5ce937e3d3b3" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 

@@ -171,7 +171,7 @@ $requiredRepoFiles = @(
     'CLAUDE.md',
     '.github\copilot-instructions.md',
     '.github\workflows\ci.yml',
-    '.github\workflows\release.yml',
+    '.github\workflows\cd.yml',
     'scripts\verify.ps1',
     'scripts\emit-cswin32.ps1',
     'scripts\ui-smoke.ps1',

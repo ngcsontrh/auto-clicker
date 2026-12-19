@@ -1,12 +1,13 @@
-name: Release
+name: CD
 
 on:
-  release:
-    types: [published]
+  push:
+    tags:
+      - 'v*.*.*'
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Published release tag to build, for example v1.0.0
+        description: Git tag to build and release, for example v1.0.0
         required: true
         type: string
 
@@ -18,7 +19,7 @@ jobs:
     name: Publish ${{ matrix.arch }}
     runs-on: windows-latest
     env:
-      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+      RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
     strategy:
       fail-fast: false
       matrix:
@@ -73,11 +74,11 @@ jobs:
           if-no-files-found: error
 
   release:
-    name: Attach archives to release
+    name: Create or update GitHub release
     needs: publish
     runs-on: windows-latest
     env:
-      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+      RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
     permissions:
       contents: write
     steps:
@@ -87,14 +88,39 @@ jobs:
           path: artifacts
           merge-multiple: true
 
-      - name: Attach archives to GitHub release
+      - name: Generate SHA256 checksums
+        shell: pwsh
+        run: |
+          $checksumLines = Get-ChildItem -Path artifacts -Filter *.zip |
+            Sort-Object Name |
+            ForEach-Object {
+              $hash = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+              "$hash  $($_.Name)"
+            }
+          $checksumLines | Set-Content -Path artifacts\SHA256SUMS.txt -Encoding ascii
+
+      - name: Create or update GitHub release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          Get-ChildItem -Path artifacts -Filter *.zip | ForEach-Object {
-            gh release upload $env:RELEASE_TAG $_.FullName --repo $env:GITHUB_REPOSITORY --clobber
-            if ($LASTEXITCODE -ne 0) {
-              exit $LASTEXITCODE
+          $files = @(Get-ChildItem -Path artifacts -File | Sort-Object Name | ForEach-Object { $_.FullName })
+          gh release view $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:RELEASE_TAG @files --repo $env:GITHUB_REPOSITORY --clobber
+          } else {
+            $createArgs = @(
+              'release', 'create', $env:RELEASE_TAG
+            ) + $files + @(
+              '--repo', $env:GITHUB_REPOSITORY,
+              '--title', $env:RELEASE_TAG,
+              '--generate-notes'
+            )
+            if ($env:RELEASE_TAG -match '-') {
+              $createArgs += '--prerelease'
             }
+            gh @createArgs
+          }
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
           }
