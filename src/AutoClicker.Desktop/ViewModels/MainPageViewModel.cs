@@ -1,10 +1,12 @@
 using System.ComponentModel;
 using System.Drawing;
+using System.Text.Json;
 using AutoClicker.Desktop.Models;
 using AutoClicker.Desktop.Services;
 using AutoClicker.Win32;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.UI.Xaml.Controls;
 
 namespace AutoClicker.Desktop.ViewModels;
 
@@ -18,8 +20,11 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
     private readonly ILocalizationService _localizationService;
     private readonly IDialogService _dialogService;
     private readonly IWindowService _windowService;
+    private readonly IUpdateService _updateService;
 
     private CancellationTokenSource? _locationPickCancellation;
+    private CancellationTokenSource? _updateCancellation;
+    private UpdateReleaseInfo? _availableRelease;
     private bool _isHydratingSettings;
     private bool _disposed;
 
@@ -31,7 +36,8 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
         IThemeService themeService,
         ILocalizationService localizationService,
         IDialogService dialogService,
-        IWindowService windowService)
+        IWindowService windowService,
+        IUpdateService updateService)
     {
         _autoClickEngine = autoClickEngine;
         _hotkeyService = hotkeyService;
@@ -41,6 +47,7 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
         _localizationService = localizationService;
         _dialogService = dialogService;
         _windowService = windowService;
+        _updateService = updateService;
 
         _hotkeyService.HotkeyPressed += HandleHotkeyPressed;
         _localizationService.LanguageChanged += HandleLanguageChanged;
@@ -203,6 +210,68 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
         ? Strings.FormatStopButton(HotkeyKey)
         : Strings.FormatStartButton(HotkeyKey);
 
+    public string CurrentVersionText => _updateService.CurrentVersionDisplay;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CheckUpdatesButtonText))]
+    [NotifyPropertyChangedFor(nameof(CanCheckForUpdates))]
+    [NotifyCanExecuteChangedFor(nameof(CheckForUpdatesCommand))]
+    public partial bool IsCheckingForUpdates { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanCheckForUpdates))]
+    [NotifyPropertyChangedFor(nameof(CanDownloadUpdate))]
+    [NotifyPropertyChangedFor(nameof(CanCloseUpdateBanner))]
+    [NotifyPropertyChangedFor(nameof(ShowUpdateActionButton))]
+    [NotifyPropertyChangedFor(nameof(UpdateActionButtonText))]
+    [NotifyCanExecuteChangedFor(nameof(CheckForUpdatesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DownloadAndApplyUpdateCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CancelUpdateCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExecuteUpdateActionCommand))]
+    public partial bool IsDownloadingUpdate { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanDownloadUpdate))]
+    [NotifyPropertyChangedFor(nameof(ShowUpdateActionButton))]
+    [NotifyPropertyChangedFor(nameof(UpdateActionButtonText))]
+    [NotifyCanExecuteChangedFor(nameof(DownloadAndApplyUpdateCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExecuteUpdateActionCommand))]
+    public partial bool HasAvailableUpdate { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsUpdateBannerOpen { get; set; }
+
+    [ObservableProperty]
+    public partial string UpdateBannerTitle { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string UpdateBannerMessage { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial InfoBarSeverity UpdateBannerSeverity { get; private set; } = InfoBarSeverity.Informational;
+
+    [ObservableProperty]
+    public partial double UpdateDownloadProgress { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsUpdateProgressIndeterminate { get; private set; }
+
+    public string CheckUpdatesButtonText => IsCheckingForUpdates
+        ? Strings.CheckingUpdatesButton
+        : Strings.CheckUpdatesButton;
+
+    public bool CanCheckForUpdates => !IsCheckingForUpdates && !IsDownloadingUpdate;
+
+    public bool CanDownloadUpdate => HasAvailableUpdate && !IsDownloadingUpdate;
+
+    public bool CanCloseUpdateBanner => !IsDownloadingUpdate;
+
+    public bool ShowUpdateActionButton => CanDownloadUpdate || IsDownloadingUpdate;
+
+    public string UpdateActionButtonText => IsDownloadingUpdate
+        ? Strings.CancelUpdateButton
+        : Strings.UpdateNowButton;
+
     public void LoadFromSettings(AppSettings settings, string? loadErrorMessage = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -279,6 +348,10 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
         _locationPickCancellation?.Cancel();
         _locationPickCancellation?.Dispose();
         _locationPickCancellation = null;
+
+        _updateCancellation?.Cancel();
+        _updateCancellation?.Dispose();
+        _updateCancellation = null;
     }
 
     [RelayCommand]
@@ -364,6 +437,153 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
 
         HotkeyKey = selectedKey;
         ClearError();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanCheckForUpdates))]
+    private async Task CheckForUpdatesAsync()
+    {
+        if (!CanCheckForUpdates)
+        {
+            return;
+        }
+
+        var cancellation = new CancellationTokenSource();
+        _updateCancellation = cancellation;
+        IsCheckingForUpdates = true;
+        HasAvailableUpdate = false;
+        _availableRelease = null;
+
+        try
+        {
+            var result = await _updateService.CheckForUpdatesAsync(cancellation.Token);
+            if (result.IsUpdateAvailable && result.LatestRelease is { } latest)
+            {
+                _availableRelease = latest;
+                HasAvailableUpdate = latest.PackageDownloadUrl is not null;
+                UpdateBannerSeverity = InfoBarSeverity.Informational;
+                UpdateBannerTitle = Strings.UpdateTitleAvailable;
+                UpdateBannerMessage = Strings.FormatUpdateAvailableMessage(latest.TagName);
+                IsUpdateBannerOpen = true;
+            }
+            else
+            {
+                UpdateBannerSeverity = InfoBarSeverity.Success;
+                UpdateBannerTitle = Strings.UpdateTitleUpToDate;
+                UpdateBannerMessage = Strings.FormatUpdateUpToDateMessage(_updateService.CurrentVersionDisplay);
+                IsUpdateBannerOpen = true;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception) when (
+            exception is HttpRequestException or TaskCanceledException or JsonException or InvalidDataException or InvalidOperationException)
+        {
+            UpdateBannerSeverity = InfoBarSeverity.Error;
+            UpdateBannerTitle = Strings.UpdateTitleError;
+            UpdateBannerMessage = Strings.FormatUpdateErrorMessage(exception.Message);
+            IsUpdateBannerOpen = true;
+        }
+        finally
+        {
+            if (ReferenceEquals(_updateCancellation, cancellation))
+            {
+                _updateCancellation = null;
+            }
+
+            IsCheckingForUpdates = false;
+            cancellation.Dispose();
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanDownloadUpdate))]
+    private async Task DownloadAndApplyUpdateAsync()
+    {
+        if (!CanDownloadUpdate || _availableRelease is not { } release)
+        {
+            return;
+        }
+
+        _autoClickEngine.RequestStop();
+        _locationPickCancellation?.Cancel();
+
+        var cancellation = new CancellationTokenSource();
+        _updateCancellation = cancellation;
+        IsDownloadingUpdate = true;
+        UpdateDownloadProgress = 0;
+        IsUpdateProgressIndeterminate = true;
+        UpdateBannerSeverity = InfoBarSeverity.Informational;
+        UpdateBannerTitle = Strings.UpdateTitleDownloading;
+        UpdateBannerMessage = Strings.FormatUpdateDownloadingMessage(release.TagName);
+        IsUpdateBannerOpen = true;
+
+        var progress = new Progress<double>(percent =>
+        {
+            _ = _windowService.RunOnUiThread(() =>
+            {
+                IsUpdateProgressIndeterminate = false;
+                UpdateDownloadProgress = percent;
+            });
+        });
+
+        try
+        {
+            var packagePath = await _updateService.DownloadUpdatePackageAsync(release, progress, cancellation.Token);
+            if (!_updateService.TryLaunchUpdaterAndApply(packagePath, out var launchError))
+            {
+                UpdateBannerSeverity = InfoBarSeverity.Error;
+                UpdateBannerTitle = Strings.UpdateTitleError;
+                UpdateBannerMessage = Strings.FormatUpdateErrorMessage(launchError);
+                IsUpdateBannerOpen = true;
+                return;
+            }
+
+            _windowService.Close();
+        }
+        catch (OperationCanceledException)
+        {
+            UpdateBannerSeverity = InfoBarSeverity.Informational;
+            UpdateBannerTitle = Strings.UpdateTitleAvailable;
+            UpdateBannerMessage = Strings.FormatUpdateAvailableMessage(release.TagName);
+            IsUpdateBannerOpen = true;
+        }
+        catch (Exception exception) when (
+            exception is HttpRequestException or IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException)
+        {
+            UpdateBannerSeverity = InfoBarSeverity.Error;
+            UpdateBannerTitle = Strings.UpdateTitleError;
+            UpdateBannerMessage = Strings.FormatUpdateErrorMessage(exception.Message);
+            IsUpdateBannerOpen = true;
+        }
+        finally
+        {
+            if (ReferenceEquals(_updateCancellation, cancellation))
+            {
+                _updateCancellation = null;
+            }
+
+            IsDownloadingUpdate = false;
+            IsUpdateProgressIndeterminate = false;
+            cancellation.Dispose();
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(IsDownloadingUpdate))]
+    private void CancelUpdate()
+    {
+        _updateCancellation?.Cancel();
+    }
+
+    [RelayCommand(CanExecute = nameof(ShowUpdateActionButton))]
+    private Task ExecuteUpdateActionAsync()
+    {
+        if (IsDownloadingUpdate)
+        {
+            CancelUpdate();
+            return Task.CompletedTask;
+        }
+
+        return DownloadAndApplyUpdateAsync();
     }
 
     private bool TryBuildClickConfiguration(out ClickConfiguration configuration, out string errorMessage)
@@ -511,6 +731,8 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
     private void HandleLanguageChanged(object? sender, AppLanguage language)
     {
         OnPropertyChanged(nameof(StartStopText));
+        OnPropertyChanged(nameof(CheckUpdatesButtonText));
+        OnPropertyChanged(nameof(UpdateActionButtonText));
     }
 
     private void HandleRunningStateChanged(object? sender, bool isRunning)

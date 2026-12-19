@@ -61,6 +61,7 @@ public partial class App : Application
             provider => new DialogService(
                 provider.GetRequiredService<IWindowService>(),
                 provider.GetRequiredService<ILocalizationService>()));
+        services.AddSingleton<IUpdateService>(_ => new UpdateService());
 
         services.AddSingleton(
             provider => new MainPageViewModel(
@@ -71,7 +72,8 @@ public partial class App : Application
                 provider.GetRequiredService<IThemeService>(),
                 provider.GetRequiredService<ILocalizationService>(),
                 provider.GetRequiredService<IDialogService>(),
-                provider.GetRequiredService<IWindowService>()));
+                provider.GetRequiredService<IWindowService>(),
+                provider.GetRequiredService<IUpdateService>()));
 
         services.AddSingleton(
             provider => new MainPage(

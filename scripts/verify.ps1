@@ -75,8 +75,10 @@ $PSNativeCommandUseErrorActionPreference = $false
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $solutionPath = Join-Path $repoRoot 'AutoClicker.slnx'
 $desktopProject = Join-Path $repoRoot 'src\AutoClicker.Desktop\AutoClicker.Desktop.csproj'
+$updaterProject = Join-Path $repoRoot 'src\AutoClicker.Updater\AutoClicker.Updater.csproj'
 $win32Project = Join-Path $repoRoot 'src\AutoClicker.Win32\AutoClicker.Win32.csproj'
 $testsProject = Join-Path $repoRoot 'tests\AutoClicker.Win32.Tests\AutoClicker.Win32.Tests.csproj'
+$updaterTestsProject = Join-Path $repoRoot 'tests\AutoClicker.Updater.Tests\AutoClicker.Updater.Tests.csproj'
 $nativeMethodsPath = Join-Path $repoRoot 'src\AutoClicker.Win32\NativeMethods.txt'
 
 $previousDotnetTelemetry = $env:DOTNET_CLI_TELEMETRY_OPTOUT
@@ -164,7 +166,7 @@ try {
         }
         Write-Host "  .NET SDK: $dotnetVersion"
 
-        foreach ($requiredPath in @($solutionPath, $desktopProject, $win32Project, $testsProject, $nativeMethodsPath)) {
+        foreach ($requiredPath in @($solutionPath, $desktopProject, $updaterProject, $win32Project, $testsProject, $updaterTestsProject, $nativeMethodsPath)) {
             if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
                 throw "Missing required project file: $requiredPath"
             }
@@ -224,6 +226,30 @@ try {
                 Invoke-NativeChecked -FilePath 'dotnet' -Arguments $testArgs
             }
         }
+
+        Invoke-Step -Name 'Unit tests (AutoClicker.Updater.Tests)' -Action {
+            $updaterTestBinRoot = Join-Path $repoRoot "tests\AutoClicker.Updater.Tests\bin\$Platform\$Configuration"
+            $updaterTestExe = $null
+            if (Test-Path -LiteralPath $updaterTestBinRoot -PathType Container) {
+                $updaterTestExe = Get-ChildItem -LiteralPath $updaterTestBinRoot -Recurse -Filter 'AutoClicker.Updater.Tests.exe' -File |
+                    Select-Object -First 1
+            }
+
+            if ($null -ne $updaterTestExe) {
+                Write-Host "  Running MTP test executable: $($updaterTestExe.FullName)"
+                Invoke-NativeChecked -FilePath $updaterTestExe.FullName -Arguments @()
+            }
+            else {
+                $updaterTestArgs = @(
+                    'test',
+                    '--project', $updaterTestsProject,
+                    '--configuration', $Configuration,
+                    '--no-build',
+                    "-p:Platform=$Platform"
+                )
+                Invoke-NativeChecked -FilePath 'dotnet' -Arguments $updaterTestArgs
+            }
+        }
     }
 
     if ($IncludeCsWin32Emit) {
@@ -272,6 +298,35 @@ try {
             }
             $sizeMb = [Math]::Round((Get-Item -LiteralPath $publishedExe).Length / 1MB, 2)
             Write-Host "  Produced: $publishedExe ($sizeMb MB)"
+
+            $updaterPublishArgs = [System.Collections.Generic.List[string]]::new()
+            $updaterPublishArgs.Add('publish')
+            $updaterPublishArgs.Add($updaterProject)
+            $updaterPublishArgs.Add('--configuration')
+            $updaterPublishArgs.Add('Release')
+            $updaterPublishArgs.Add('--runtime')
+            $updaterPublishArgs.Add($rid)
+            $updaterPublishArgs.Add('--self-contained')
+            $updaterPublishArgs.Add('true')
+            $updaterPublishArgs.Add('--output')
+            $updaterPublishArgs.Add($publishDir)
+            $updaterPublishArgs.Add("-p:Platform=$Platform")
+            if ($NoRestore) {
+                $updaterPublishArgs.Add('--no-restore')
+            }
+            if ($Sequential) {
+                $updaterPublishArgs.Add('-m:1')
+                $updaterPublishArgs.Add('-nr:false')
+            }
+
+            Invoke-NativeChecked -FilePath 'dotnet' -Arguments $updaterPublishArgs.ToArray()
+
+            $publishedUpdaterExe = Join-Path $publishDir 'AutoClicker.Updater.exe'
+            if (-not (Test-Path -LiteralPath $publishedUpdaterExe -PathType Leaf)) {
+                throw "Expected NativeAOT updater output was not produced: $publishedUpdaterExe"
+            }
+            $updaterSizeMb = [Math]::Round((Get-Item -LiteralPath $publishedUpdaterExe).Length / 1MB, 2)
+            Write-Host "  Produced: $publishedUpdaterExe ($updaterSizeMb MB)"
         }
     }
 

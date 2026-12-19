@@ -49,9 +49,18 @@ jobs:
         with:
           dotnet-version: 11.0.x
 
-      - name: Publish ${{ matrix.arch }}
+      - name: Publish Desktop ${{ matrix.arch }}
         run: >-
           dotnet publish .\src\AutoClicker.Desktop\AutoClicker.Desktop.csproj
+          --configuration Release
+          --runtime ${{ matrix.rid }}
+          --self-contained true
+          --output artifacts\publish-${{ matrix.arch }}
+          -p:Platform=${{ matrix.platform }}
+
+      - name: Publish Updater ${{ matrix.arch }}
+        run: >-
+          dotnet publish .\src\AutoClicker.Updater\AutoClicker.Updater.csproj
           --configuration Release
           --runtime ${{ matrix.rid }}
           --self-contained true

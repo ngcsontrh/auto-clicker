@@ -198,6 +198,7 @@ try {
             'HotkeySettingButton',
             'ThemeModeComboBox',
             'LanguageComboBox',
+            'CheckUpdatesButton',
             'StartStopButton'
         )
         foreach ($controlId in $requiredControls) {

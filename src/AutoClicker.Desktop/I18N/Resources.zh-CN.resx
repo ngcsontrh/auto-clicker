@@ -259,4 +259,46 @@
   <data name="ErrorAutoClickStoppedFormat" xml:space="preserve">
     <value>自动点击已停止：{0}</value>
   </data>
+  <data name="UpdatesLabel" xml:space="preserve">
+    <value>更新：</value>
+  </data>
+  <data name="CheckUpdatesButton" xml:space="preserve">
+    <value>检查更新</value>
+  </data>
+  <data name="CheckingUpdatesButton" xml:space="preserve">
+    <value>正在检查...</value>
+  </data>
+  <data name="CheckUpdatesAccessibleName" xml:space="preserve">
+    <value>检查更新</value>
+  </data>
+  <data name="UpdateNowButton" xml:space="preserve">
+    <value>立即更新</value>
+  </data>
+  <data name="CancelUpdateButton" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="UpdateTitleAvailable" xml:space="preserve">
+    <value>发现新版本</value>
+  </data>
+  <data name="UpdateTitleUpToDate" xml:space="preserve">
+    <value>已是最新版本</value>
+  </data>
+  <data name="UpdateTitleDownloading" xml:space="preserve">
+    <value>正在下载更新</value>
+  </data>
+  <data name="UpdateTitleError" xml:space="preserve">
+    <value>更新失败</value>
+  </data>
+  <data name="UpdateAvailableMessageFormat" xml:space="preserve">
+    <value>版本 {0} 可供下载和安装。</value>
+  </data>
+  <data name="UpdateUpToDateMessageFormat" xml:space="preserve">
+    <value>Auto Clicker {0} 已是最新版本。</value>
+  </data>
+  <data name="UpdateDownloadingMessageFormat" xml:space="preserve">
+    <value>正在下载版本 {0}...</value>
+  </data>
+  <data name="UpdateErrorMessageFormat" xml:space="preserve">
+    <value>无法完成更新：{0}</value>
+  </data>
 </root>

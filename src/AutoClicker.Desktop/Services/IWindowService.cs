@@ -15,4 +15,6 @@ public interface IWindowService : IDisposable
     void ApplyTheme(ElementTheme elementTheme, TitleBarTheme titleBarTheme);
 
     bool RunOnUiThread(Action action);
+
+    void Close();
 }

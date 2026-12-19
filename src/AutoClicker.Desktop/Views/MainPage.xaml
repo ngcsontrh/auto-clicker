@@ -22,6 +22,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <!-- Inline status/error notification -->
@@ -36,7 +37,40 @@
                 Severity="Error"
                 Title="{x:Bind ViewModel.ErrorTitle, Mode=OneWay}" />
 
-            <Grid Grid.Row="1" RowSpacing="12">
+            <!-- Inline update notification and download progress -->
+            <InfoBar
+                x:Name="UpdateInfoBar"
+                Grid.Row="1"
+                Margin="0,0,0,12"
+                x:Load="{x:Bind ViewModel.IsUpdateBannerOpen, Mode=OneWay}"
+                AutomationProperties.AutomationId="UpdateInfoBar"
+                IsClosable="{x:Bind ViewModel.CanCloseUpdateBanner, Mode=OneWay}"
+                IsOpen="{x:Bind ViewModel.IsUpdateBannerOpen, Mode=TwoWay}"
+                Message="{x:Bind ViewModel.UpdateBannerMessage, Mode=OneWay}"
+                Severity="{x:Bind ViewModel.UpdateBannerSeverity, Mode=OneWay}"
+                Title="{x:Bind ViewModel.UpdateBannerTitle, Mode=OneWay}">
+                <InfoBar.ActionButton>
+                    <Button
+                        x:Name="UpdateActionButton"
+                        x:Load="{x:Bind ViewModel.ShowUpdateActionButton, Mode=OneWay}"
+                        AutomationProperties.AutomationId="UpdateActionButton"
+                        Command="{x:Bind ViewModel.ExecuteUpdateActionCommand}"
+                        Content="{x:Bind ViewModel.UpdateActionButtonText, Mode=OneWay}" />
+                </InfoBar.ActionButton>
+                <InfoBar.Content>
+                    <ProgressBar
+                        x:Name="UpdateDownloadProgressBar"
+                        Margin="0,0,0,12"
+                        x:Load="{x:Bind ViewModel.IsDownloadingUpdate, Mode=OneWay}"
+                        AutomationProperties.AutomationId="UpdateDownloadProgressBar"
+                        IsIndeterminate="{x:Bind ViewModel.IsUpdateProgressIndeterminate, Mode=OneWay}"
+                        Maximum="100"
+                        Minimum="0"
+                        Value="{x:Bind ViewModel.UpdateDownloadProgress, Mode=OneWay}" />
+                </InfoBar.Content>
+            </InfoBar>
+
+            <Grid Grid.Row="2" RowSpacing="12">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -334,6 +368,7 @@
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
 
                                 <TextBlock
@@ -396,6 +431,28 @@
                                     <ComboBoxItem Content="Tiếng Việt" />
                                     <ComboBoxItem Content="中文 (简体)" />
                                 </ComboBox>
+
+                                <TextBlock
+                                    Grid.Row="3"
+                                    Grid.Column="0"
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind Strings.UpdatesLabel, Mode=OneWay}" />
+                                <StackPanel
+                                    Grid.Row="3"
+                                    Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="8">
+                                    <Button
+                                        x:Name="CheckUpdatesButton"
+                                        AutomationProperties.AutomationId="CheckUpdatesButton"
+                                        AutomationProperties.Name="{x:Bind Strings.CheckUpdatesAccessibleName, Mode=OneWay}"
+                                        Command="{x:Bind ViewModel.CheckForUpdatesCommand}"
+                                        Content="{x:Bind ViewModel.CheckUpdatesButtonText, Mode=OneWay}" />
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind ViewModel.CurrentVersionText, Mode=OneWay}" />
+                                </StackPanel>
                             </Grid>
                         </StackPanel>
                     </Border>

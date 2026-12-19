@@ -12,7 +12,7 @@ namespace AutoClicker.Desktop.Services;
 public sealed class WindowService : IWindowService
 {
     private const double DefaultWidthDip = 740;
-    private const double DefaultHeightDip = 630;
+    private const double DefaultHeightDip = 670;
     private const int StartupTrimDelayMs = 500;
 
     private readonly ILocalizationService _localizationService;
@@ -106,6 +106,11 @@ public sealed class WindowService : IWindowService
         }
 
         return dispatcherQueue.TryEnqueue(() => action());
+    }
+
+    public void Close()
+    {
+        _window?.Close();
     }
 
     public void Dispose()

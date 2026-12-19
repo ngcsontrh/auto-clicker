@@ -110,6 +110,38 @@ public sealed partial class LocalizedStrings : ObservableObject
 
     public string LanguageSystemItem => _getString("LanguageSystemItem", "System");
 
+    public string UpdatesLabel => _getString("UpdatesLabel", "Updates:");
+
+    public string CheckUpdatesButton => _getString("CheckUpdatesButton", "Check for updates");
+
+    public string CheckingUpdatesButton => _getString("CheckingUpdatesButton", "Checking...");
+
+    public string CheckUpdatesAccessibleName => _getString("CheckUpdatesAccessibleName", "Check for updates");
+
+    public string UpdateNowButton => _getString("UpdateNowButton", "Update now");
+
+    public string CancelUpdateButton => _getString("CancelUpdateButton", "Cancel");
+
+    public string UpdateTitleAvailable => _getString("UpdateTitleAvailable", "Update available");
+
+    public string UpdateTitleUpToDate => _getString("UpdateTitleUpToDate", "You're up to date");
+
+    public string UpdateTitleDownloading => _getString("UpdateTitleDownloading", "Downloading update");
+
+    public string UpdateTitleError => _getString("UpdateTitleError", "Update failed");
+
+    public string FormatUpdateAvailableMessage(string version) =>
+        Format("UpdateAvailableMessageFormat", "Version {0} is available to download and install.", version);
+
+    public string FormatUpdateUpToDateMessage(string version) =>
+        Format("UpdateUpToDateMessageFormat", "Auto Clicker {0} is the latest version.", version);
+
+    public string FormatUpdateDownloadingMessage(string version) =>
+        Format("UpdateDownloadingMessageFormat", "Downloading version {0}...", version);
+
+    public string FormatUpdateErrorMessage(string detail) =>
+        Format("UpdateErrorMessageFormat", "Could not complete update: {0}", detail);
+
     public string HotkeyDialogTitle => _getString("HotkeyDialogTitle", "Start/Stop hotkey");
 
     public string HotkeyDialogPrimaryButton => _getString("HotkeyDialogPrimaryButton", "Save");

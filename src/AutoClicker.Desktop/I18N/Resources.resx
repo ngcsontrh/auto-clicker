@@ -259,4 +259,46 @@
   <data name="ErrorAutoClickStoppedFormat" xml:space="preserve">
     <value>Auto-click stopped: {0}</value>
   </data>
+  <data name="UpdatesLabel" xml:space="preserve">
+    <value>Updates:</value>
+  </data>
+  <data name="CheckUpdatesButton" xml:space="preserve">
+    <value>Check for updates</value>
+  </data>
+  <data name="CheckingUpdatesButton" xml:space="preserve">
+    <value>Checking...</value>
+  </data>
+  <data name="CheckUpdatesAccessibleName" xml:space="preserve">
+    <value>Check for updates</value>
+  </data>
+  <data name="UpdateNowButton" xml:space="preserve">
+    <value>Update now</value>
+  </data>
+  <data name="CancelUpdateButton" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="UpdateTitleAvailable" xml:space="preserve">
+    <value>Update available</value>
+  </data>
+  <data name="UpdateTitleUpToDate" xml:space="preserve">
+    <value>You're up to date</value>
+  </data>
+  <data name="UpdateTitleDownloading" xml:space="preserve">
+    <value>Downloading update</value>
+  </data>
+  <data name="UpdateTitleError" xml:space="preserve">
+    <value>Update failed</value>
+  </data>
+  <data name="UpdateAvailableMessageFormat" xml:space="preserve">
+    <value>Version {0} is available to download and install.</value>
+  </data>
+  <data name="UpdateUpToDateMessageFormat" xml:space="preserve">
+    <value>Auto Clicker {0} is the latest version.</value>
+  </data>
+  <data name="UpdateDownloadingMessageFormat" xml:space="preserve">
+    <value>Downloading version {0}...</value>
+  </data>
+  <data name="UpdateErrorMessageFormat" xml:space="preserve">
+    <value>Could not complete update: {0}</value>
+  </data>
 </root>
