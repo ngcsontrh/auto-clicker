@@ -69,6 +69,17 @@ Use the repository PowerShell harness in `scripts/` together with the `.NET` CLI
   - Avoid runtime reflection, dynamic code generation, or unannotated trimming-unsafe patterns.
 - **Win32 Interop**: Keep low-level Win32 interop isolated in `src/AutoClicker.Win32` (`<IsAotCompatible>true</IsAotCompatible>`). Add required Win32 APIs to `src/AutoClicker.Win32/NativeMethods.txt` so `Microsoft.Windows.CsWin32` generates AOT-safe bindings instead of hand-writing `[DllImport]`/`[LibraryImport]` unless CsWin32 cannot express a signature. Keep `src/AutoClicker.Desktop` free of `CsWin32` and manual `unsafe` code (`<AllowUnsafeBlocks>true</AllowUnsafeBlocks>` in `.csproj` is only for CsWinRT AOT source generation).
 
+## Scoped Workspace Rules (`.agents/rules/`)
+
+Scoped rules activate automatically by path glob or task context (progressive disclosure):
+
+| Rule | Trigger / Scope | Purpose |
+| :--- | :--- | :--- |
+| `.agents/rules/winui-desktop.md` | `glob: src/AutoClicker.Desktop/**` | WinUI 3 XAML, MVVM, NativeAOT, theming, accessibility, and localization guardrails |
+| `.agents/rules/win32-cswin32.md` | `glob: src/AutoClicker.Win32/**` | CsWin32 bindings (`NativeMethods.txt`), `emit-cswin32.ps1`, handle/delegate lifetime, and AOT safety |
+| `.agents/rules/testing-xunit.md` | `glob: tests/**` | xUnit v3 + Microsoft Testing Platform conventions and headless-safe deterministic tests |
+| `.agents/rules/verification-gate.md` | `model_decision` | Pre-completion verification gates (`verify.ps1`, NativeAOT Release publish, `ui-smoke.ps1`) |
+
 ## Installed Agent Skills (`.agents/skills/`)
 
 Load the relevant `SKILL.md` in `.agents/skills/<skill-name>/SKILL.md` on demand:
