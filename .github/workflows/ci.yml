@@ -2,6 +2,17 @@ name: CI
 
 on:
   push:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'scripts/verify.ps1'
+      - 'AutoClicker.slnx'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - 'global.json'
+      - '.editorconfig'
+      - '.github/workflows/ci.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
