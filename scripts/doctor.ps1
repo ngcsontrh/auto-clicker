@@ -177,7 +177,7 @@ $requiredRepoFiles = @(
     'scripts\ui-smoke.ps1',
     'scripts\doctor.ps1',
     'src\AutoClicker.Desktop\AutoClicker.Desktop.csproj',
-    'src\AutoClicker.Desktop\Package.appxmanifest',
+    'src\AutoClicker.Desktop\app.manifest',
     'src\AutoClicker.Win32\AutoClicker.Win32.csproj',
     'src\AutoClicker.Win32\NativeMethods.txt',
     'src\AutoClicker.Win32\NativeMethods.json',

@@ -1,9 +1,6 @@
 {
   "profiles": {
-    "AutoClicker (Package)": {
-      "commandName": "MsixPackage"
-    },
-    "AutoClicker (Unpackaged)": {
+    "AutoClicker": {
       "commandName": "Project"
     }
   }
