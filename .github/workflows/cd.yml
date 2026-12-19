@@ -113,7 +113,7 @@ jobs:
               'release', 'create', $env:RELEASE_TAG
             ) + $files + @(
               '--repo', $env:GITHUB_REPOSITORY,
-              '--title', $env:RELEASE_TAG,
+              '--title', "Auto Clicker $env:RELEASE_TAG",
               '--generate-notes'
             )
             if ($env:RELEASE_TAG -match '-') {
