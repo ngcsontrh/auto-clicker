@@ -8,7 +8,7 @@ using Windows.Win32.UI.Shell;
 
 namespace AutoClicker.Win32;
 
-public sealed partial class HotkeyService : IHotkeyService, IDisposable
+public sealed class HotkeyService : IHotkeyService, IDisposable
 {
     private const int StartStopHotkeyId = 1;
 
@@ -28,7 +28,7 @@ public sealed partial class HotkeyService : IHotkeyService, IDisposable
 
     public bool IsListening { get; private set; }
 
-    public event Action? HotkeyPressed;
+    public event EventHandler? HotkeyPressed;
 
     public static bool IsValidFunctionKey(string? key) =>
         key is "F1" or "F2" or "F3" or "F4" or "F5" or "F6" or
@@ -128,7 +128,7 @@ public sealed partial class HotkeyService : IHotkeyService, IDisposable
     {
         if (message == PInvoke.WM_HOTKEY && (nuint)wParam == (nuint)StartStopHotkeyId)
         {
-            HotkeyPressed?.Invoke();
+            HotkeyPressed?.Invoke(this, EventArgs.Empty);
             return (LRESULT)(nint)0;
         }
 

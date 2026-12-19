@@ -12,7 +12,7 @@ public interface IHotkeyService
     bool IsListening { get; }
 
     /// <summary>Raised when the registered global hotkey is pressed.</summary>
-    event Action? HotkeyPressed;
+    event EventHandler? HotkeyPressed;
 
     /// <summary>Hooks the window and registers the current key as a global hotkey.</summary>
     bool TryInitialize(nint windowHandle, out string errorMessage);

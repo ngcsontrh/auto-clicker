@@ -1,24 +1,41 @@
+using AutoClicker.Desktop.Models;
+
 namespace AutoClicker.Desktop.Services;
 
 public sealed class ThemeService : IThemeService
 {
-    public string ThemeMode { get; private set; } = "System";
+    private readonly IWindowService _windowService;
 
-    public event EventHandler? ThemeChanged;
-
-    public void SetThemeMode(string themeMode)
+    public ThemeService(IWindowService windowService)
     {
-        if (!AppSettings.IsValidThemeMode(themeMode))
+        _windowService = windowService;
+    }
+
+    public AppThemeMode CurrentTheme { get; private set; } = AppThemeMode.System;
+
+    public event EventHandler<AppThemeMode>? ThemeChanged;
+
+    public void SetTheme(AppThemeMode themeMode)
+    {
+        if (!Enum.IsDefined(themeMode))
         {
-            throw new ArgumentException("The theme mode is invalid.", nameof(themeMode));
+            throw new ArgumentOutOfRangeException(nameof(themeMode), themeMode, "Select a valid theme mode.");
         }
 
-        if (ThemeMode == themeMode)
+        if (CurrentTheme == themeMode)
         {
             return;
         }
 
-        ThemeMode = themeMode;
-        ThemeChanged?.Invoke(this, EventArgs.Empty);
+        CurrentTheme = themeMode;
+        ApplyCurrentTheme();
+        ThemeChanged?.Invoke(this, themeMode);
+    }
+
+    public void ApplyCurrentTheme()
+    {
+        _windowService.ApplyTheme(
+            AppThemeModeMapper.ToElementTheme(CurrentTheme),
+            AppThemeModeMapper.ToTitleBarTheme(CurrentTheme));
     }
 }

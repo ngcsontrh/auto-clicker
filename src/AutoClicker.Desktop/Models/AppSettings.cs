@@ -1,6 +1,6 @@
 using AutoClicker.Win32;
 
-namespace AutoClicker.Desktop.Services;
+namespace AutoClicker.Desktop.Models;
 
 public sealed class AppSettings
 {
@@ -18,7 +18,8 @@ public sealed class AppSettings
     public double CursorX { get; set; }
     public double CursorY { get; set; }
     public string HotkeyKey { get; set; } = "F6";
-    public string ThemeMode { get; set; } = "System";
+    public string ThemeMode { get; set; } = AppThemeModeMapper.SystemValue;
+    public string Language { get; set; } = AppLanguageMapper.SystemValue;
 
     public bool IsValid =>
         double.IsFinite(IntervalHours) && IntervalHours >= 0 &&
@@ -26,16 +27,11 @@ public sealed class AppSettings
         double.IsFinite(IntervalSeconds) && IntervalSeconds >= 0 &&
         double.IsFinite(IntervalMilliseconds) && IntervalMilliseconds >= 0 &&
         double.IsFinite(RandomOffsetMilliseconds) && RandomOffsetMilliseconds >= 0 &&
-        MouseButtonIndex is >= 0 and <= 2 &&
-        ClickTypeIndex is >= 0 and <= 1 &&
+        Enum.IsDefined((MouseButton)MouseButtonIndex) &&
+        Enum.IsDefined((MouseClickType)ClickTypeIndex) &&
         double.IsFinite(RepeatCount) && RepeatCount >= 1 &&
         double.IsFinite(CursorX) && double.IsFinite(CursorY) &&
-        IsValidHotkeyKey(HotkeyKey) &&
-        IsValidThemeMode(ThemeMode);
-
-    public static bool IsValidHotkeyKey(string? key) =>
-        HotkeyService.IsValidFunctionKey(key);
-
-    public static bool IsValidThemeMode(string? mode) =>
-        mode is "System" or "Light" or "Dark";
+        HotkeyService.IsValidFunctionKey(HotkeyKey) &&
+        AppThemeModeMapper.IsValid(ThemeMode) &&
+        AppLanguageMapper.IsValid(Language);
 }

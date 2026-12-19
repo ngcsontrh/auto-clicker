@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <Window
-    x:Class="AutoClicker.Desktop.MainWindow"
+    x:Class="AutoClicker.Desktop.Views.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:local="using:AutoClicker.Desktop"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     Title="Auto Clicker"
     mc:Ignorable="d">
@@ -20,8 +19,8 @@
 
         <TitleBar
             x:Name="AppTitleBar"
-            x:Uid="AppTitleBar"
             Grid.Row="0"
+            Title="{x:Bind Strings.AppTitle, Mode=OneWay}"
             AutomationProperties.AutomationId="AppTitleBar"
             IsBackButtonVisible="False"
             IsPaneToggleButtonVisible="False">
@@ -30,6 +29,10 @@
             </TitleBar.IconSource>
         </TitleBar>
 
-        <local:MainPage Grid.Row="1" />
+        <ContentPresenter
+            x:Name="MainContentHost"
+            Grid.Row="1"
+            HorizontalContentAlignment="Stretch"
+            VerticalContentAlignment="Stretch" />
     </Grid>
 </Window>

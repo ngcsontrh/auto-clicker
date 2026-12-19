@@ -1,0 +1,417 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="AutoClicker.Desktop.Views.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converters="using:AutoClicker.Desktop.Converters"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <converters:BoolToStyleConverter
+            x:Key="StartButtonStyleConverter"
+            FalseStyle="{StaticResource AccentButtonStyle}"
+            TrueStyle="{StaticResource StopButtonStyle}" />
+    </UserControl.Resources>
+
+    <ScrollViewer
+        HorizontalScrollBarVisibility="Disabled"
+        VerticalScrollBarVisibility="Auto">
+        <Grid Padding="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Inline status/error notification -->
+            <InfoBar
+                x:Name="StatusInfoBar"
+                Grid.Row="0"
+                Margin="0,0,0,12"
+                x:Load="{x:Bind ViewModel.IsErrorOpen, Mode=OneWay}"
+                AutomationProperties.AutomationId="StatusInfoBar"
+                IsOpen="{x:Bind ViewModel.IsErrorOpen, Mode=TwoWay}"
+                Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                Severity="Error"
+                Title="{x:Bind ViewModel.ErrorTitle, Mode=OneWay}" />
+
+            <Grid Grid.Row="1" RowSpacing="12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Click interval card -->
+                <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="{x:Bind Strings.ClickIntervalHeader, Mode=OneWay}" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <NumberBox
+                                    Width="72"
+                                    AutomationProperties.AutomationId="HoursNumberBox"
+                                    AutomationProperties.Name="{x:Bind Strings.HoursAccessibleName, Mode=OneWay}"
+                                    LargeChange="10"
+                                    Minimum="0"
+                                    SmallChange="1"
+                                    Value="{x:Bind ViewModel.IntervalHours, Mode=TwoWay}" />
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind Strings.HoursLabel, Mode=OneWay}" />
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <NumberBox
+                                    Width="72"
+                                    AutomationProperties.AutomationId="MinutesNumberBox"
+                                    AutomationProperties.Name="{x:Bind Strings.MinutesAccessibleName, Mode=OneWay}"
+                                    LargeChange="10"
+                                    Minimum="0"
+                                    SmallChange="1"
+                                    Value="{x:Bind ViewModel.IntervalMinutes, Mode=TwoWay}" />
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind Strings.MinutesLabel, Mode=OneWay}" />
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <NumberBox
+                                    Width="72"
+                                    AutomationProperties.AutomationId="SecondsNumberBox"
+                                    AutomationProperties.Name="{x:Bind Strings.SecondsAccessibleName, Mode=OneWay}"
+                                    LargeChange="10"
+                                    Minimum="0"
+                                    SmallChange="1"
+                                    Value="{x:Bind ViewModel.IntervalSeconds, Mode=TwoWay}" />
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind Strings.SecondsLabel, Mode=OneWay}" />
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <NumberBox
+                                    Width="80"
+                                    AutomationProperties.AutomationId="MillisecondsNumberBox"
+                                    AutomationProperties.Name="{x:Bind Strings.MillisecondsAccessibleName, Mode=OneWay}"
+                                    LargeChange="100"
+                                    Minimum="0"
+                                    SmallChange="10"
+                                    Value="{x:Bind ViewModel.IntervalMilliseconds, Mode=TwoWay}" />
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind Strings.MillisecondsLabel, Mode=OneWay}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <CheckBox
+                                VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="RandomOffsetCheckBox"
+                                Content="{x:Bind Strings.RandomOffsetCheckBox, Mode=OneWay}"
+                                IsChecked="{x:Bind ViewModel.IsRandomOffsetEnabled, Mode=TwoWay}" />
+                            <NumberBox
+                                Width="84"
+                                VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="RandomOffsetNumberBox"
+                                AutomationProperties.Name="{x:Bind Strings.RandomOffsetAccessibleName, Mode=OneWay}"
+                                IsEnabled="{x:Bind ViewModel.IsRandomOffsetEnabled, Mode=OneWay}"
+                                LargeChange="50"
+                                Minimum="0"
+                                SmallChange="10"
+                                Value="{x:Bind ViewModel.RandomOffsetMilliseconds, Mode=TwoWay}" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{x:Bind Strings.RandomOffsetMillisecondsLabel, Mode=OneWay}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Click options and repeat cards -->
+                <Grid Grid.Row="1" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Click options -->
+                    <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel Spacing="12">
+                            <TextBlock
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{x:Bind Strings.ClickOptionsHeader, Mode=OneWay}" />
+
+                            <Grid ColumnSpacing="12" RowSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock
+                                    Grid.Row="0"
+                                    Grid.Column="0"
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind Strings.MouseButtonLabel, Mode=OneWay}" />
+                                <ComboBox
+                                    Grid.Row="0"
+                                    Grid.Column="1"
+                                    MinWidth="112"
+                                    AutomationProperties.AutomationId="MouseButtonComboBox"
+                                    AutomationProperties.Name="{x:Bind Strings.MouseButtonAccessibleName, Mode=OneWay}"
+                                    SelectedIndex="{x:Bind ViewModel.MouseButtonIndex, Mode=TwoWay}">
+                                    <ComboBoxItem>
+                                        <TextBlock Text="{x:Bind Strings.MouseButtonLeftItem, Mode=OneWay}" />
+                                    </ComboBoxItem>
+                                    <ComboBoxItem>
+                                        <TextBlock Text="{x:Bind Strings.MouseButtonRightItem, Mode=OneWay}" />
+                                    </ComboBoxItem>
+                                    <ComboBoxItem>
+                                        <TextBlock Text="{x:Bind Strings.MouseButtonMiddleItem, Mode=OneWay}" />
+                                    </ComboBoxItem>
+                                </ComboBox>
+
+                                <TextBlock
+                                    Grid.Row="1"
+                                    Grid.Column="0"
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind Strings.ClickTypeLabel, Mode=OneWay}" />
+                                <ComboBox
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    MinWidth="112"
+                                    AutomationProperties.AutomationId="ClickTypeComboBox"
+                                    AutomationProperties.Name="{x:Bind Strings.ClickTypeAccessibleName, Mode=OneWay}"
+                                    SelectedIndex="{x:Bind ViewModel.ClickTypeIndex, Mode=TwoWay}">
+                                    <ComboBoxItem>
+                                        <TextBlock Text="{x:Bind Strings.ClickTypeSingleItem, Mode=OneWay}" />
+                                    </ComboBoxItem>
+                                    <ComboBoxItem>
+                                        <TextBlock Text="{x:Bind Strings.ClickTypeDoubleItem, Mode=OneWay}" />
+                                    </ComboBoxItem>
+                                </ComboBox>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Click repeat -->
+                    <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel Spacing="12">
+                            <TextBlock
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{x:Bind Strings.ClickRepeatHeader, Mode=OneWay}" />
+
+                            <StackPanel Spacing="8">
+                                <StackPanel
+                                    VerticalAlignment="Center"
+                                    Orientation="Horizontal"
+                                    Spacing="12">
+                                    <RadioButton
+                                        AutomationProperties.AutomationId="RepeatFixedRadioButton"
+                                        Content="{x:Bind Strings.RepeatFixedRadioButton, Mode=OneWay}"
+                                        GroupName="RepeatMode"
+                                        IsChecked="{x:Bind ViewModel.IsFixedRepeat, Mode=TwoWay}" />
+                                    <NumberBox
+                                        Width="104"
+                                        AutomationProperties.AutomationId="RepeatCountNumberBox"
+                                        AutomationProperties.Name="{x:Bind Strings.RepeatCountAccessibleName, Mode=OneWay}"
+                                        IsEnabled="{x:Bind ViewModel.IsFixedRepeat, Mode=OneWay}"
+                                        LargeChange="10"
+                                        Minimum="1"
+                                        SmallChange="1"
+                                        SpinButtonPlacementMode="Inline"
+                                        Value="{x:Bind ViewModel.RepeatCount, Mode=TwoWay}" />
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        Text="{x:Bind Strings.RepeatTimesLabel, Mode=OneWay}" />
+                                </StackPanel>
+                                <RadioButton
+                                    AutomationProperties.AutomationId="RepeatUntilStoppedRadioButton"
+                                    Content="{x:Bind Strings.RepeatUntilStoppedRadioButton, Mode=OneWay}"
+                                    GroupName="RepeatMode"
+                                    IsChecked="{x:Bind ViewModel.RepeatUntilStopped, Mode=TwoWay}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Cursor position and settings cards -->
+                <Grid Grid.Row="2" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Cursor position -->
+                    <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel Spacing="12">
+                            <TextBlock
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{x:Bind Strings.CursorPositionHeader, Mode=OneWay}" />
+
+                            <StackPanel Spacing="8">
+                                <RadioButton
+                                    AutomationProperties.AutomationId="CurrentPositionRadioButton"
+                                    Content="{x:Bind Strings.CurrentPositionRadioButton, Mode=OneWay}"
+                                    GroupName="CursorPosition"
+                                    IsChecked="{x:Bind ViewModel.UseCurrentLocation, Mode=TwoWay}" />
+
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <RadioButton
+                                        MinWidth="0"
+                                        VerticalAlignment="Center"
+                                        AutomationProperties.AutomationId="PickLocationRadioButton"
+                                        Content="{x:Bind Strings.PickLocationRadioButton, Mode=OneWay}"
+                                        GroupName="CursorPosition"
+                                        IsChecked="{x:Bind ViewModel.UseSelectedLocation, Mode=TwoWay}" />
+
+                                    <Button
+                                        Width="32"
+                                        Height="32"
+                                        Padding="0"
+                                        VerticalAlignment="Center"
+                                        AutomationProperties.AutomationId="PickLocationButton"
+                                        AutomationProperties.Name="{x:Bind Strings.PickLocationAccessibleName, Mode=OneWay}"
+                                        Command="{x:Bind ViewModel.PickLocationCommand}"
+                                        ToolTipService.ToolTip="{x:Bind Strings.PickLocationToolTip, Mode=OneWay}">
+                                        <FontIcon
+                                            FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                            FontSize="16"
+                                            Glyph="&#xE81D;" />
+                                    </Button>
+                                </StackPanel>
+
+                                <StackPanel
+                                    Margin="28,0,0,0"
+                                    Orientation="Horizontal"
+                                    Spacing="8">
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        Text="{x:Bind Strings.CursorXLabel, Mode=OneWay}" />
+                                    <NumberBox
+                                        Width="96"
+                                        AutomationProperties.AutomationId="CursorXNumberBox"
+                                        AutomationProperties.Name="{x:Bind Strings.CursorXAccessibleName, Mode=OneWay}"
+                                        IsEnabled="{x:Bind ViewModel.UseSelectedLocation, Mode=OneWay}"
+                                        Value="{x:Bind ViewModel.CursorX, Mode=TwoWay}" />
+
+                                    <TextBlock
+                                        Margin="8,0,0,0"
+                                        VerticalAlignment="Center"
+                                        Text="{x:Bind Strings.CursorYLabel, Mode=OneWay}" />
+                                    <NumberBox
+                                        Width="96"
+                                        AutomationProperties.AutomationId="CursorYNumberBox"
+                                        AutomationProperties.Name="{x:Bind Strings.CursorYAccessibleName, Mode=OneWay}"
+                                        IsEnabled="{x:Bind ViewModel.UseSelectedLocation, Mode=OneWay}"
+                                        Value="{x:Bind ViewModel.CursorY, Mode=TwoWay}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Settings -->
+                    <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel Spacing="12">
+                            <TextBlock
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{x:Bind Strings.SettingsHeader, Mode=OneWay}" />
+
+                            <Grid ColumnSpacing="12" RowSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock
+                                    Grid.Row="0"
+                                    Grid.Column="0"
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind Strings.HotkeySettingLabel, Mode=OneWay}" />
+                                <Button
+                                    Grid.Row="0"
+                                    Grid.Column="1"
+                                    MinWidth="112"
+                                    HorizontalAlignment="Left"
+                                    HorizontalContentAlignment="Left"
+                                    AutomationProperties.AutomationId="HotkeySettingButton"
+                                    AutomationProperties.Name="{x:Bind Strings.HotkeySettingAccessibleName, Mode=OneWay}"
+                                    Command="{x:Bind ViewModel.ConfigureHotkeyCommand}"
+                                    Content="{x:Bind ViewModel.HotkeyKey, Mode=OneWay}" />
+
+                                <TextBlock
+                                    Grid.Row="1"
+                                    Grid.Column="0"
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind Strings.ThemeLabel, Mode=OneWay}" />
+                                <ComboBox
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    MinWidth="112"
+                                    HorizontalAlignment="Left"
+                                    AutomationProperties.AutomationId="ThemeModeComboBox"
+                                    AutomationProperties.Name="{x:Bind Strings.ThemeModeAccessibleName, Mode=OneWay}"
+                                    SelectedIndex="{x:Bind ViewModel.ThemeModeIndex, Mode=TwoWay}">
+                                    <ComboBoxItem>
+                                        <TextBlock Text="{x:Bind Strings.ThemeSystemItem, Mode=OneWay}" />
+                                    </ComboBoxItem>
+                                    <ComboBoxItem>
+                                        <TextBlock Text="{x:Bind Strings.ThemeLightItem, Mode=OneWay}" />
+                                    </ComboBoxItem>
+                                    <ComboBoxItem>
+                                        <TextBlock Text="{x:Bind Strings.ThemeDarkItem, Mode=OneWay}" />
+                                    </ComboBoxItem>
+                                </ComboBox>
+
+                                <TextBlock
+                                    Grid.Row="2"
+                                    Grid.Column="0"
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind Strings.LanguageLabel, Mode=OneWay}" />
+                                <ComboBox
+                                    Grid.Row="2"
+                                    Grid.Column="1"
+                                    MinWidth="112"
+                                    HorizontalAlignment="Left"
+                                    AutomationProperties.AutomationId="LanguageComboBox"
+                                    AutomationProperties.Name="{x:Bind Strings.LanguageAccessibleName, Mode=OneWay}"
+                                    SelectedIndex="{x:Bind ViewModel.LanguageIndex, Mode=TwoWay}">
+                                    <ComboBoxItem>
+                                        <TextBlock Text="{x:Bind Strings.LanguageSystemItem, Mode=OneWay}" />
+                                    </ComboBoxItem>
+                                    <ComboBoxItem Content="English" />
+                                    <ComboBoxItem Content="Tiếng Việt" />
+                                    <ComboBoxItem Content="中文 (简体)" />
+                                </ComboBox>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Start/stop primary action -->
+                <Button
+                    x:Name="StartButton"
+                    Grid.Row="3"
+                    Height="40"
+                    HorizontalAlignment="Stretch"
+                    AutomationProperties.AutomationId="StartStopButton"
+                    Command="{x:Bind ViewModel.ToggleRunningCommand}"
+                    Content="{x:Bind ViewModel.StartStopText, Mode=OneWay}"
+                    Style="{x:Bind ViewModel.IsRunning, Mode=OneWay, Converter={StaticResource StartButtonStyleConverter}}" />
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

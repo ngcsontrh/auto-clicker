@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppTitle" xml:space="preserve">
+    <value>Auto Clicker</value>
+  </data>
+  <data name="ClickIntervalHeader" xml:space="preserve">
+    <value>点击间隔</value>
+  </data>
+  <data name="ClickOptionsHeader" xml:space="preserve">
+    <value>点击选项</value>
+  </data>
+  <data name="ClickRepeatHeader" xml:space="preserve">
+    <value>点击重复</value>
+  </data>
+  <data name="CursorPositionHeader" xml:space="preserve">
+    <value>光标位置</value>
+  </data>
+  <data name="SettingsHeader" xml:space="preserve">
+    <value>设置</value>
+  </data>
+  <data name="HoursLabel" xml:space="preserve">
+    <value>小时</value>
+  </data>
+  <data name="HoursAccessibleName" xml:space="preserve">
+    <value>小时</value>
+  </data>
+  <data name="MinutesLabel" xml:space="preserve">
+    <value>分钟</value>
+  </data>
+  <data name="MinutesAccessibleName" xml:space="preserve">
+    <value>分钟</value>
+  </data>
+  <data name="SecondsLabel" xml:space="preserve">
+    <value>秒</value>
+  </data>
+  <data name="SecondsAccessibleName" xml:space="preserve">
+    <value>秒</value>
+  </data>
+  <data name="MillisecondsLabel" xml:space="preserve">
+    <value>毫秒</value>
+  </data>
+  <data name="MillisecondsAccessibleName" xml:space="preserve">
+    <value>毫秒</value>
+  </data>
+  <data name="RandomOffsetCheckBox" xml:space="preserve">
+    <value>随机偏移</value>
+  </data>
+  <data name="RandomOffsetAccessibleName" xml:space="preserve">
+    <value>随机偏移（毫秒）</value>
+  </data>
+  <data name="RandomOffsetMillisecondsLabel" xml:space="preserve">
+    <value>毫秒</value>
+  </data>
+  <data name="MouseButtonLabel" xml:space="preserve">
+    <value>鼠标按键：</value>
+  </data>
+  <data name="MouseButtonAccessibleName" xml:space="preserve">
+    <value>鼠标按键</value>
+  </data>
+  <data name="MouseButtonLeftItem" xml:space="preserve">
+    <value>左键</value>
+  </data>
+  <data name="MouseButtonRightItem" xml:space="preserve">
+    <value>右键</value>
+  </data>
+  <data name="MouseButtonMiddleItem" xml:space="preserve">
+    <value>中键</value>
+  </data>
+  <data name="ClickTypeLabel" xml:space="preserve">
+    <value>点击类型：</value>
+  </data>
+  <data name="ClickTypeAccessibleName" xml:space="preserve">
+    <value>点击类型</value>
+  </data>
+  <data name="ClickTypeSingleItem" xml:space="preserve">
+    <value>单击</value>
+  </data>
+  <data name="ClickTypeDoubleItem" xml:space="preserve">
+    <value>双击</value>
+  </data>
+  <data name="RepeatFixedRadioButton" xml:space="preserve">
+    <value>重复</value>
+  </data>
+  <data name="RepeatCountAccessibleName" xml:space="preserve">
+    <value>重复次数</value>
+  </data>
+  <data name="RepeatTimesLabel" xml:space="preserve">
+    <value>次</value>
+  </data>
+  <data name="RepeatUntilStoppedRadioButton" xml:space="preserve">
+    <value>重复直到停止</value>
+  </data>
+  <data name="CurrentPositionRadioButton" xml:space="preserve">
+    <value>当前位置</value>
+  </data>
+  <data name="PickLocationRadioButton" xml:space="preserve">
+    <value>选择位置</value>
+  </data>
+  <data name="PickLocationToolTip" xml:space="preserve">
+    <value>将指针移动到屏幕上的目标位置并点击。按 Esc 取消。</value>
+  </data>
+  <data name="PickLocationAccessibleName" xml:space="preserve">
+    <value>选择屏幕位置</value>
+  </data>
+  <data name="CursorXLabel" xml:space="preserve">
+    <value>X</value>
+  </data>
+  <data name="CursorXAccessibleName" xml:space="preserve">
+    <value>光标 X 坐标</value>
+  </data>
+  <data name="CursorYLabel" xml:space="preserve">
+    <value>Y</value>
+  </data>
+  <data name="CursorYAccessibleName" xml:space="preserve">
+    <value>光标 Y 坐标</value>
+  </data>
+  <data name="HotkeySettingLabel" xml:space="preserve">
+    <value>快捷键设置：</value>
+  </data>
+  <data name="HotkeySettingAccessibleName" xml:space="preserve">
+    <value>快捷键设置</value>
+  </data>
+  <data name="ThemeLabel" xml:space="preserve">
+    <value>主题：</value>
+  </data>
+  <data name="ThemeModeAccessibleName" xml:space="preserve">
+    <value>主题</value>
+  </data>
+  <data name="ThemeSystemItem" xml:space="preserve">
+    <value>跟随系统</value>
+  </data>
+  <data name="ThemeLightItem" xml:space="preserve">
+    <value>浅色</value>
+  </data>
+  <data name="ThemeDarkItem" xml:space="preserve">
+    <value>深色</value>
+  </data>
+  <data name="LanguageLabel" xml:space="preserve">
+    <value>语言：</value>
+  </data>
+  <data name="LanguageAccessibleName" xml:space="preserve">
+    <value>语言</value>
+  </data>
+  <data name="LanguageSystemItem" xml:space="preserve">
+    <value>跟随系统</value>
+  </data>
+  <data name="StartButtonFormat" xml:space="preserve">
+    <value>开始 ({0})</value>
+  </data>
+  <data name="StopButtonFormat" xml:space="preserve">
+    <value>停止 ({0})</value>
+  </data>
+  <data name="HotkeyDialogTitle" xml:space="preserve">
+    <value>开始/停止快捷键</value>
+  </data>
+  <data name="HotkeyDialogPrimaryButton" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="HotkeyDialogCloseButton" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="HotkeyPickerAccessibleName" xml:space="preserve">
+    <value>开始/停止快捷键</value>
+  </data>
+  <data name="ErrorTitleAutoClick" xml:space="preserve">
+    <value>自动点击已停止</value>
+  </data>
+  <data name="ErrorTitleLocationPick" xml:space="preserve">
+    <value>位置选择器不可用</value>
+  </data>
+  <data name="ErrorTitleSettings" xml:space="preserve">
+    <value>设置不可用</value>
+  </data>
+  <data name="ErrorTitleHotkey" xml:space="preserve">
+    <value>全局快捷键不可用</value>
+  </data>
+  <data name="ErrorLoadSettingsFormat" xml:space="preserve">
+    <value>无法加载设置：{0}</value>
+  </data>
+  <data name="ErrorLoadHotkeyFormat" xml:space="preserve">
+    <value>无法加载已保存的快捷键：{0}</value>
+  </data>
+  <data name="ErrorSaveSettingsFormat" xml:space="preserve">
+    <value>无法保存设置：{0}</value>
+  </data>
+  <data name="ErrorInvalidMouseButton" xml:space="preserve">
+    <value>请选择有效的鼠标按键。</value>
+  </data>
+  <data name="ErrorInvalidClickType" xml:space="preserve">
+    <value>请选择有效的点击类型。</value>
+  </data>
+  <data name="ErrorInvalidRepeatCount" xml:space="preserve">
+    <value>重复次数必须至少为 1。</value>
+  </data>
+  <data name="ErrorInvalidInterval" xml:space="preserve">
+    <value>点击间隔必须为非负有限值。</value>
+  </data>
+  <data name="ErrorInvalidRandomOffset" xml:space="preserve">
+    <value>随机偏移必须为非负有限值。</value>
+  </data>
+  <data name="ErrorAutoClickStoppedFormat" xml:space="preserve">
+    <value>自动点击已停止：{0}</value>
+  </data>
+</root>

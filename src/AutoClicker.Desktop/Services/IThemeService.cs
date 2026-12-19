@@ -1,10 +1,14 @@
+using AutoClicker.Desktop.Models;
+
 namespace AutoClicker.Desktop.Services;
 
 public interface IThemeService
 {
-    string ThemeMode { get; }
+    AppThemeMode CurrentTheme { get; }
 
-    event EventHandler? ThemeChanged;
+    event EventHandler<AppThemeMode>? ThemeChanged;
 
-    void SetThemeMode(string themeMode);
+    void SetTheme(AppThemeMode themeMode);
+
+    void ApplyCurrentTheme();
 }

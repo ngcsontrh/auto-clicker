@@ -197,6 +197,7 @@ try {
             'CursorYNumberBox',
             'HotkeySettingButton',
             'ThemeModeComboBox',
+            'LanguageComboBox',
             'StartStopButton'
         )
         foreach ($controlId in $requiredControls) {

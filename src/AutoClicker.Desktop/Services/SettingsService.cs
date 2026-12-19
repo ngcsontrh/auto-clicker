@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using AutoClicker.Desktop.Models;
 
 namespace AutoClicker.Desktop.Services;
 
@@ -10,11 +11,14 @@ public sealed class SettingsService : ISettingsService
         "AutoClicker",
         "Settings.json");
 
+    public AppSettings Current { get; private set; } = new();
+
     public AppSettings Load()
     {
         if (!File.Exists(_settingsPath))
         {
-            return new AppSettings();
+            Current = new AppSettings();
+            return Current;
         }
 
         var json = File.ReadAllText(_settingsPath);
@@ -26,7 +30,27 @@ public sealed class SettingsService : ISettingsService
             throw new InvalidDataException("The settings file contains invalid values.");
         }
 
+        Current = settings;
         return settings;
+    }
+
+    public bool TryLoad(out AppSettings settings, out string? errorMessage)
+    {
+        try
+        {
+            settings = Load();
+            errorMessage = null;
+            return true;
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or
+            JsonException or InvalidDataException)
+        {
+            settings = new AppSettings();
+            Current = settings;
+            errorMessage = exception.Message;
+            return false;
+        }
     }
 
     public void Save(AppSettings settings)
@@ -40,10 +64,11 @@ public sealed class SettingsService : ISettingsService
 
         var directory = Path.GetDirectoryName(_settingsPath)
             ?? throw new InvalidOperationException("The settings file path has no parent directory.");
-        Directory.CreateDirectory(directory);
+        _ = Directory.CreateDirectory(directory);
 
         var json = JsonSerializer.Serialize(settings, SettingsJsonContext.Default.AppSettings);
         File.WriteAllText(_settingsPath, json);
+        Current = settings;
     }
 }
 

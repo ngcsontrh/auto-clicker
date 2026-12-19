@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppTitle" xml:space="preserve">
+    <value>Auto Clicker</value>
+  </data>
+  <data name="ClickIntervalHeader" xml:space="preserve">
+    <value>Khoảng thời gian nhấn</value>
+  </data>
+  <data name="ClickOptionsHeader" xml:space="preserve">
+    <value>Tùy chọn nhấn</value>
+  </data>
+  <data name="ClickRepeatHeader" xml:space="preserve">
+    <value>Số lần lặp</value>
+  </data>
+  <data name="CursorPositionHeader" xml:space="preserve">
+    <value>Vị trí con trỏ</value>
+  </data>
+  <data name="SettingsHeader" xml:space="preserve">
+    <value>Cài đặt</value>
+  </data>
+  <data name="HoursLabel" xml:space="preserve">
+    <value>Giờ</value>
+  </data>
+  <data name="HoursAccessibleName" xml:space="preserve">
+    <value>Giờ</value>
+  </data>
+  <data name="MinutesLabel" xml:space="preserve">
+    <value>Phút</value>
+  </data>
+  <data name="MinutesAccessibleName" xml:space="preserve">
+    <value>Phút</value>
+  </data>
+  <data name="SecondsLabel" xml:space="preserve">
+    <value>Giây</value>
+  </data>
+  <data name="SecondsAccessibleName" xml:space="preserve">
+    <value>Giây</value>
+  </data>
+  <data name="MillisecondsLabel" xml:space="preserve">
+    <value>Mili giây</value>
+  </data>
+  <data name="MillisecondsAccessibleName" xml:space="preserve">
+    <value>Mili giây</value>
+  </data>
+  <data name="RandomOffsetCheckBox" xml:space="preserve">
+    <value>Độ lệch ngẫu nhiên</value>
+  </data>
+  <data name="RandomOffsetAccessibleName" xml:space="preserve">
+    <value>Độ lệch ngẫu nhiên (mili giây)</value>
+  </data>
+  <data name="RandomOffsetMillisecondsLabel" xml:space="preserve">
+    <value>Mili giây</value>
+  </data>
+  <data name="MouseButtonLabel" xml:space="preserve">
+    <value>Nút chuột:</value>
+  </data>
+  <data name="MouseButtonAccessibleName" xml:space="preserve">
+    <value>Nút chuột</value>
+  </data>
+  <data name="MouseButtonLeftItem" xml:space="preserve">
+    <value>Trái</value>
+  </data>
+  <data name="MouseButtonRightItem" xml:space="preserve">
+    <value>Phải</value>
+  </data>
+  <data name="MouseButtonMiddleItem" xml:space="preserve">
+    <value>Giữa</value>
+  </data>
+  <data name="ClickTypeLabel" xml:space="preserve">
+    <value>Kiểu nhấn:</value>
+  </data>
+  <data name="ClickTypeAccessibleName" xml:space="preserve">
+    <value>Kiểu nhấn</value>
+  </data>
+  <data name="ClickTypeSingleItem" xml:space="preserve">
+    <value>Nhấn đơn</value>
+  </data>
+  <data name="ClickTypeDoubleItem" xml:space="preserve">
+    <value>Nhấn đúp</value>
+  </data>
+  <data name="RepeatFixedRadioButton" xml:space="preserve">
+    <value>Lặp</value>
+  </data>
+  <data name="RepeatCountAccessibleName" xml:space="preserve">
+    <value>Số lần lặp</value>
+  </data>
+  <data name="RepeatTimesLabel" xml:space="preserve">
+    <value>lần</value>
+  </data>
+  <data name="RepeatUntilStoppedRadioButton" xml:space="preserve">
+    <value>Lặp đến khi dừng</value>
+  </data>
+  <data name="CurrentPositionRadioButton" xml:space="preserve">
+    <value>Vị trí hiện tại</value>
+  </data>
+  <data name="PickLocationRadioButton" xml:space="preserve">
+    <value>Chọn vị trí</value>
+  </data>
+  <data name="PickLocationToolTip" xml:space="preserve">
+    <value>Di chuyển con trỏ đến vị trí mong muốn trên màn hình rồi nhấn chuột. Nhấn Esc để hủy.</value>
+  </data>
+  <data name="PickLocationAccessibleName" xml:space="preserve">
+    <value>Chọn vị trí trên màn hình</value>
+  </data>
+  <data name="CursorXLabel" xml:space="preserve">
+    <value>X</value>
+  </data>
+  <data name="CursorXAccessibleName" xml:space="preserve">
+    <value>Tọa độ X của con trỏ</value>
+  </data>
+  <data name="CursorYLabel" xml:space="preserve">
+    <value>Y</value>
+  </data>
+  <data name="CursorYAccessibleName" xml:space="preserve">
+    <value>Tọa độ Y của con trỏ</value>
+  </data>
+  <data name="HotkeySettingLabel" xml:space="preserve">
+    <value>Phím tắt:</value>
+  </data>
+  <data name="HotkeySettingAccessibleName" xml:space="preserve">
+    <value>Phím tắt</value>
+  </data>
+  <data name="ThemeLabel" xml:space="preserve">
+    <value>Giao diện:</value>
+  </data>
+  <data name="ThemeModeAccessibleName" xml:space="preserve">
+    <value>Giao diện</value>
+  </data>
+  <data name="ThemeSystemItem" xml:space="preserve">
+    <value>Hệ thống</value>
+  </data>
+  <data name="ThemeLightItem" xml:space="preserve">
+    <value>Sáng</value>
+  </data>
+  <data name="ThemeDarkItem" xml:space="preserve">
+    <value>Tối</value>
+  </data>
+  <data name="LanguageLabel" xml:space="preserve">
+    <value>Ngôn ngữ:</value>
+  </data>
+  <data name="LanguageAccessibleName" xml:space="preserve">
+    <value>Ngôn ngữ</value>
+  </data>
+  <data name="LanguageSystemItem" xml:space="preserve">
+    <value>Hệ thống</value>
+  </data>
+  <data name="StartButtonFormat" xml:space="preserve">
+    <value>Bắt đầu ({0})</value>
+  </data>
+  <data name="StopButtonFormat" xml:space="preserve">
+    <value>Dừng ({0})</value>
+  </data>
+  <data name="HotkeyDialogTitle" xml:space="preserve">
+    <value>Phím tắt Bắt đầu/Dừng</value>
+  </data>
+  <data name="HotkeyDialogPrimaryButton" xml:space="preserve">
+    <value>Lưu</value>
+  </data>
+  <data name="HotkeyDialogCloseButton" xml:space="preserve">
+    <value>Hủy</value>
+  </data>
+  <data name="HotkeyPickerAccessibleName" xml:space="preserve">
+    <value>Phím tắt Bắt đầu/Dừng</value>
+  </data>
+  <data name="ErrorTitleAutoClick" xml:space="preserve">
+    <value>Đã dừng tự động nhấn</value>
+  </data>
+  <data name="ErrorTitleLocationPick" xml:space="preserve">
+    <value>Không thể chọn vị trí</value>
+  </data>
+  <data name="ErrorTitleSettings" xml:space="preserve">
+    <value>Không thể truy cập cài đặt</value>
+  </data>
+  <data name="ErrorTitleHotkey" xml:space="preserve">
+    <value>Không thể dùng phím tắt toàn cục</value>
+  </data>
+  <data name="ErrorLoadSettingsFormat" xml:space="preserve">
+    <value>Không thể tải cài đặt: {0}</value>
+  </data>
+  <data name="ErrorLoadHotkeyFormat" xml:space="preserve">
+    <value>Không thể tải phím tắt đã lưu: {0}</value>
+  </data>
+  <data name="ErrorSaveSettingsFormat" xml:space="preserve">
+    <value>Không thể lưu cài đặt: {0}</value>
+  </data>
+  <data name="ErrorInvalidMouseButton" xml:space="preserve">
+    <value>Vui lòng chọn nút chuột hợp lệ.</value>
+  </data>
+  <data name="ErrorInvalidClickType" xml:space="preserve">
+    <value>Vui lòng chọn kiểu nhấn hợp lệ.</value>
+  </data>
+  <data name="ErrorInvalidRepeatCount" xml:space="preserve">
+    <value>Số lần lặp phải lớn hơn hoặc bằng 1.</value>
+  </data>
+  <data name="ErrorInvalidInterval" xml:space="preserve">
+    <value>Khoảng thời gian nhấn phải là số hữu hạn không âm.</value>
+  </data>
+  <data name="ErrorInvalidRandomOffset" xml:space="preserve">
+    <value>Độ lệch ngẫu nhiên phải là số hữu hạn không âm.</value>
+  </data>
+  <data name="ErrorAutoClickStoppedFormat" xml:space="preserve">
+    <value>Đã dừng tự động nhấn: {0}</value>
+  </data>
+</root>

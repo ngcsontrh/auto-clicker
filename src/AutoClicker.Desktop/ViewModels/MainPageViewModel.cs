@@ -1,51 +1,60 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Drawing;
-using System.Globalization;
-using System.Text.Json;
+using AutoClicker.Desktop.Models;
 using AutoClicker.Desktop.Services;
 using AutoClicker.Win32;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Windows.ApplicationModel.Resources;
 
 namespace AutoClicker.Desktop.ViewModels;
 
 public sealed partial class MainPageViewModel : ObservableObject, IDisposable
 {
-    private static readonly TimeSpan MinimumReleaseGap = TimeSpan.FromMilliseconds(20);
-
+    private readonly IAutoClickEngine _autoClickEngine;
     private readonly IHotkeyService _hotkeyService;
     private readonly IMouseService _mouseService;
     private readonly ISettingsService _settingsService;
     private readonly IThemeService _themeService;
-    private readonly ResourceLoader _resourceLoader = new();
+    private readonly ILocalizationService _localizationService;
+    private readonly IDialogService _dialogService;
+    private readonly IWindowService _windowService;
 
-    private CancellationTokenSource? _clickCancellation;
     private CancellationTokenSource? _locationPickCancellation;
-    private bool _isLoadingSettings;
+    private bool _isHydratingSettings;
     private bool _disposed;
 
     public MainPageViewModel(
+        IAutoClickEngine autoClickEngine,
         IHotkeyService hotkeyService,
         IMouseService mouseService,
         ISettingsService settingsService,
-        IThemeService themeService)
+        IThemeService themeService,
+        ILocalizationService localizationService,
+        IDialogService dialogService,
+        IWindowService windowService)
     {
+        _autoClickEngine = autoClickEngine;
         _hotkeyService = hotkeyService;
         _mouseService = mouseService;
         _settingsService = settingsService;
         _themeService = themeService;
-        _themeService.ThemeChanged += ThemeService_ThemeChanged;
-        _hotkeyService.HotkeyPressed += ToggleRunning;
-        LoadSettings();
+        _localizationService = localizationService;
+        _dialogService = dialogService;
+        _windowService = windowService;
+
+        _hotkeyService.HotkeyPressed += HandleHotkeyPressed;
+        _localizationService.LanguageChanged += HandleLanguageChanged;
+        _autoClickEngine.RunningStateChanged += HandleRunningStateChanged;
+        _autoClickEngine.Faulted += HandleAutoClickFaulted;
     }
+
+    public LocalizedStrings Strings => _localizationService.Strings;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StartStopText))]
     [NotifyPropertyChangedFor(nameof(CanPickLocation))]
     [NotifyCanExecuteChangedFor(nameof(PickLocationCommand))]
-    public partial bool IsRunning { get; set; }
+    public partial bool IsRunning { get; private set; }
 
     [ObservableProperty]
     public partial double IntervalHours { get; set; }
@@ -66,10 +75,36 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
     public partial double RandomOffsetMilliseconds { get; set; } = 40;
 
     [ObservableProperty]
-    public partial int MouseButtonIndex { get; set; }
+    [NotifyPropertyChangedFor(nameof(MouseButtonIndex))]
+    public partial MouseButton SelectedMouseButton { get; set; } = MouseButton.Left;
+
+    public int MouseButtonIndex
+    {
+        get => (int)SelectedMouseButton;
+        set
+        {
+            if (Enum.IsDefined((MouseButton)value))
+            {
+                SelectedMouseButton = (MouseButton)value;
+            }
+        }
+    }
 
     [ObservableProperty]
-    public partial int ClickTypeIndex { get; set; }
+    [NotifyPropertyChangedFor(nameof(ClickTypeIndex))]
+    public partial MouseClickType SelectedClickType { get; set; } = MouseClickType.SingleClick;
+
+    public int ClickTypeIndex
+    {
+        get => (int)SelectedClickType;
+        set
+        {
+            if (Enum.IsDefined((MouseClickType)value))
+            {
+                SelectedClickType = (MouseClickType)value;
+            }
+        }
+    }
 
     [ObservableProperty]
     public partial double RepeatCount { get; set; } = 1;
@@ -94,13 +129,6 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(UseSelectedLocation))]
     public partial bool UseCurrentLocation { get; set; } = true;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanPickLocation))]
-    [NotifyCanExecuteChangedFor(nameof(PickLocationCommand))]
-    public partial bool IsPickingLocation { get; set; }
-
-    public bool CanPickLocation => !IsRunning && !IsPickingLocation;
-
     public bool UseSelectedLocation
     {
         get => !UseCurrentLocation;
@@ -112,6 +140,13 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
             }
         }
     }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanPickLocation))]
+    [NotifyCanExecuteChangedFor(nameof(PickLocationCommand))]
+    public partial bool IsPickingLocation { get; set; }
+
+    public bool CanPickLocation => !IsRunning && !IsPickingLocation;
 
     [ObservableProperty]
     public partial double CursorX { get; set; }
@@ -134,53 +169,96 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ThemeModeIndex))]
-    public partial string ThemeMode { get; set; } = "System";
+    public partial AppThemeMode SelectedTheme { get; set; } = AppThemeMode.System;
 
     public int ThemeModeIndex
     {
-        get => ThemeMode switch
+        get => (int)SelectedTheme;
+        set
         {
-            "System" => 0,
-            "Light" => 1,
-            "Dark" => 2,
-            _ => -1
-        };
-        set => ThemeMode = value switch
-        {
-            0 => "System",
-            1 => "Light",
-            2 => "Dark",
-            _ => throw new ArgumentOutOfRangeException(nameof(value), value, "Select a valid theme mode.")
-        };
-    }
-
-    public string StartStopText => string.Format(
-        CultureInfo.CurrentCulture,
-        GetResourceString(IsRunning ? "StopButtonFormat" : "StartButtonFormat", IsRunning ? "Stop ({0})" : "Start ({0})"),
-        HotkeyKey);
-
-    public void InitializeHotkey(nint windowHandle)
-    {
-        if (!_hotkeyService.TryInitialize(windowHandle, out var errorMessage))
-        {
-            ShowError(
-                GetResourceString("ErrorTitleHotkey", "Global hotkey unavailable"),
-                errorMessage);
+            if (Enum.IsDefined((AppThemeMode)value))
+            {
+                SelectedTheme = (AppThemeMode)value;
+            }
         }
     }
 
-    public void SetHotkey(string key)
-    {
-        if (!_hotkeyService.TrySetKey(key, out var errorMessage))
-        {
-            ShowError(
-                GetResourceString("ErrorTitleHotkey", "Global hotkey unavailable"),
-                errorMessage);
-            return;
-        }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LanguageIndex))]
+    public partial AppLanguage SelectedLanguage { get; set; } = AppLanguage.System;
 
-        HotkeyKey = key;
-        ClearError();
+    public int LanguageIndex
+    {
+        get => (int)SelectedLanguage;
+        set
+        {
+            if (Enum.IsDefined((AppLanguage)value))
+            {
+                SelectedLanguage = (AppLanguage)value;
+            }
+        }
+    }
+
+    public string StartStopText => IsRunning
+        ? Strings.FormatStopButton(HotkeyKey)
+        : Strings.FormatStartButton(HotkeyKey);
+
+    public void LoadFromSettings(AppSettings settings, string? loadErrorMessage = null)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        _isHydratingSettings = true;
+        try
+        {
+            IntervalHours = settings.IntervalHours;
+            IntervalMinutes = settings.IntervalMinutes;
+            IntervalSeconds = settings.IntervalSeconds;
+            IntervalMilliseconds = settings.IntervalMilliseconds;
+            IsRandomOffsetEnabled = settings.IsRandomOffsetEnabled;
+            RandomOffsetMilliseconds = settings.RandomOffsetMilliseconds;
+            SelectedMouseButton = Enum.IsDefined((MouseButton)settings.MouseButtonIndex)
+                ? (MouseButton)settings.MouseButtonIndex
+                : MouseButton.Left;
+            SelectedClickType = Enum.IsDefined((MouseClickType)settings.ClickTypeIndex)
+                ? (MouseClickType)settings.ClickTypeIndex
+                : MouseClickType.SingleClick;
+            RepeatCount = settings.RepeatCount;
+            RepeatUntilStopped = settings.RepeatUntilStopped;
+            UseCurrentLocation = settings.UseCurrentLocation;
+            CursorX = settings.CursorX;
+            CursorY = settings.CursorY;
+            SelectedTheme = AppThemeModeMapper.ParseOrDefault(settings.ThemeMode);
+            SelectedLanguage = AppLanguageMapper.ParseOrDefault(settings.Language);
+
+            if (loadErrorMessage is not null)
+            {
+                ShowError(
+                    Strings.ErrorTitleSettings,
+                    Strings.FormatLoadSettingsError(loadErrorMessage));
+            }
+            else if (!_hotkeyService.TrySetKey(settings.HotkeyKey, out var hotkeyError))
+            {
+                ShowError(
+                    Strings.ErrorTitleSettings,
+                    Strings.FormatLoadHotkeyError(hotkeyError));
+            }
+            else
+            {
+                HotkeyKey = settings.HotkeyKey;
+            }
+        }
+        finally
+        {
+            _isHydratingSettings = false;
+        }
+    }
+
+    public void Initialize()
+    {
+        if (!_hotkeyService.TryInitialize(_windowService.WindowHandle, out var errorMessage))
+        {
+            ShowError(Strings.ErrorTitleHotkey, errorMessage);
+        }
     }
 
     public void Dispose()
@@ -191,12 +269,12 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
         }
 
         _disposed = true;
-        _themeService.ThemeChanged -= ThemeService_ThemeChanged;
-        _hotkeyService.HotkeyPressed -= ToggleRunning;
+        _hotkeyService.HotkeyPressed -= HandleHotkeyPressed;
+        _localizationService.LanguageChanged -= HandleLanguageChanged;
+        _autoClickEngine.RunningStateChanged -= HandleRunningStateChanged;
+        _autoClickEngine.Faulted -= HandleAutoClickFaulted;
 
-        _clickCancellation?.Cancel();
-        _clickCancellation?.Dispose();
-        _clickCancellation = null;
+        _autoClickEngine.RequestStop();
 
         _locationPickCancellation?.Cancel();
         _locationPickCancellation?.Dispose();
@@ -206,7 +284,24 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ToggleRunning()
     {
-        IsRunning = !IsRunning;
+        if (_autoClickEngine.IsRunning)
+        {
+            _autoClickEngine.RequestStop();
+            return;
+        }
+
+        _locationPickCancellation?.Cancel();
+        ClearError();
+
+        if (!TryBuildClickConfiguration(out var configuration, out var validationError))
+        {
+            ShowError(
+                Strings.ErrorTitleAutoClick,
+                Strings.FormatAutoClickStoppedError(validationError));
+            return;
+        }
+
+        _autoClickEngine.Start(configuration);
     }
 
     [RelayCommand(CanExecute = nameof(CanPickLocation))]
@@ -234,13 +329,11 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
         }
         catch (OperationCanceledException)
         {
-            // Escape cancels the location selection without changing the saved coordinates.
+            // Escape cancels location selection without altering saved coordinates.
         }
         catch (Exception exception) when (exception is InvalidOperationException or Win32Exception)
         {
-            ShowError(
-                GetResourceString("ErrorTitleLocationPick", "Location picker unavailable"),
-                exception.Message);
+            ShowError(Strings.ErrorTitleLocationPick, exception.Message);
         }
         finally
         {
@@ -254,72 +347,105 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void ThemeService_ThemeChanged(object? sender, EventArgs e)
+    [RelayCommand]
+    private async Task ConfigureHotkeyAsync()
     {
-        ThemeMode = _themeService.ThemeMode;
-    }
-
-    private void LoadSettings()
-    {
-        AppSettings settings;
-        try
+        var selectedKey = await _dialogService.PickHotkeyAsync(HotkeyKey);
+        if (selectedKey is null)
         {
-            settings = _settingsService.Load();
-        }
-        catch (Exception exception) when (
-            exception is IOException or UnauthorizedAccessException or
-            JsonException or InvalidDataException)
-        {
-            ShowError(
-                GetResourceString("ErrorTitleSettings", "Settings unavailable"),
-                string.Format(
-                    CultureInfo.CurrentCulture,
-                    GetResourceString("ErrorLoadSettingsFormat", "Could not load settings: {0}"),
-                    exception.Message));
             return;
         }
 
-        _isLoadingSettings = true;
-        try
+        if (!_hotkeyService.TrySetKey(selectedKey, out var errorMessage))
         {
-            IntervalHours = settings.IntervalHours;
-            IntervalMinutes = settings.IntervalMinutes;
-            IntervalSeconds = settings.IntervalSeconds;
-            IntervalMilliseconds = settings.IntervalMilliseconds;
-            IsRandomOffsetEnabled = settings.IsRandomOffsetEnabled;
-            RandomOffsetMilliseconds = settings.RandomOffsetMilliseconds;
-            MouseButtonIndex = settings.MouseButtonIndex;
-            ClickTypeIndex = settings.ClickTypeIndex;
-            RepeatCount = settings.RepeatCount;
-            RepeatUntilStopped = settings.RepeatUntilStopped;
-            UseCurrentLocation = settings.UseCurrentLocation;
-            CursorX = settings.CursorX;
-            CursorY = settings.CursorY;
-            ThemeMode = settings.ThemeMode;
+            ShowError(Strings.ErrorTitleHotkey, errorMessage);
+            return;
+        }
 
-            if (!_hotkeyService.TrySetKey(settings.HotkeyKey, out var errorMessage))
+        HotkeyKey = selectedKey;
+        ClearError();
+    }
+
+    private bool TryBuildClickConfiguration(out ClickConfiguration configuration, out string errorMessage)
+    {
+        configuration = null!;
+
+        if (!Enum.IsDefined(SelectedMouseButton))
+        {
+            errorMessage = Strings.ErrorInvalidMouseButton;
+            return false;
+        }
+
+        if (!Enum.IsDefined(SelectedClickType))
+        {
+            errorMessage = Strings.ErrorInvalidClickType;
+            return false;
+        }
+
+        var repeatCount = Math.Ceiling(RepeatCount);
+        if (!RepeatUntilStopped && (!double.IsFinite(repeatCount) || repeatCount < 1))
+        {
+            errorMessage = Strings.ErrorInvalidRepeatCount;
+            return false;
+        }
+
+        var intervalMilliseconds =
+            IntervalHours * 3_600_000 +
+            IntervalMinutes * 60_000 +
+            IntervalSeconds * 1_000 +
+            IntervalMilliseconds;
+        if (!double.IsFinite(intervalMilliseconds) || intervalMilliseconds < 0)
+        {
+            errorMessage = Strings.ErrorInvalidInterval;
+            return false;
+        }
+
+        if (IsRandomOffsetEnabled && (!double.IsFinite(RandomOffsetMilliseconds) || RandomOffsetMilliseconds < 0))
+        {
+            errorMessage = Strings.ErrorInvalidRandomOffset;
+            return false;
+        }
+
+        Point? fixedPosition = null;
+        if (!UseCurrentLocation)
+        {
+            try
             {
-                ShowError(
-                    GetResourceString("ErrorTitleSettings", "Settings unavailable"),
-                    string.Format(
-                        CultureInfo.CurrentCulture,
-                        GetResourceString("ErrorLoadHotkeyFormat", "Could not load the saved hotkey: {0}"),
-                        errorMessage));
+                fixedPosition = new Point(Convert.ToInt32(CursorX), Convert.ToInt32(CursorY));
             }
-            else
+            catch (OverflowException exception)
             {
-                HotkeyKey = settings.HotkeyKey;
+                errorMessage = exception.Message;
+                return false;
             }
         }
-        finally
+
+        configuration = new ClickConfiguration
         {
-            _isLoadingSettings = false;
+            BaseInterval = TimeSpan.FromMilliseconds(intervalMilliseconds),
+            IsRandomOffsetEnabled = IsRandomOffsetEnabled,
+            RandomOffsetMilliseconds = RandomOffsetMilliseconds,
+            Button = SelectedMouseButton,
+            ClickType = SelectedClickType,
+            RepeatUntilStopped = RepeatUntilStopped,
+            RepeatCount = repeatCount,
+            FixedPosition = fixedPosition
+        };
+        errorMessage = string.Empty;
+        return true;
+    }
+
+    private void PersistIfFinite(double value)
+    {
+        if (double.IsFinite(value))
+        {
+            PersistSettings();
         }
     }
 
-    private void SaveSettings()
+    private void PersistSettings()
     {
-        if (_isLoadingSettings)
+        if (_isHydratingSettings)
         {
             return;
         }
@@ -332,15 +458,16 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
             IntervalMilliseconds = IntervalMilliseconds,
             IsRandomOffsetEnabled = IsRandomOffsetEnabled,
             RandomOffsetMilliseconds = RandomOffsetMilliseconds,
-            MouseButtonIndex = MouseButtonIndex,
-            ClickTypeIndex = ClickTypeIndex,
+            MouseButtonIndex = (int)SelectedMouseButton,
+            ClickTypeIndex = (int)SelectedClickType,
             RepeatCount = RepeatCount,
             RepeatUntilStopped = RepeatUntilStopped,
             UseCurrentLocation = UseCurrentLocation,
             CursorX = CursorX,
             CursorY = CursorY,
             HotkeyKey = HotkeyKey,
-            ThemeMode = ThemeMode
+            ThemeMode = AppThemeModeMapper.ToSettingValue(SelectedTheme),
+            Language = AppLanguageMapper.ToSettingValue(SelectedLanguage)
         };
 
         if (!settings.IsValid)
@@ -357,224 +484,9 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
             exception is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             ShowError(
-                GetResourceString("ErrorTitleSettings", "Settings unavailable"),
-                string.Format(
-                    CultureInfo.CurrentCulture,
-                    GetResourceString("ErrorSaveSettingsFormat", "Could not save settings: {0}"),
-                    exception.Message));
+                Strings.ErrorTitleSettings,
+                Strings.FormatSaveSettingsError(exception.Message));
         }
-    }
-
-    partial void OnIntervalHoursChanged(double value)
-    {
-        if (double.IsFinite(value))
-        {
-            SaveSettings();
-        }
-    }
-
-    partial void OnIntervalMinutesChanged(double value)
-    {
-        if (double.IsFinite(value))
-        {
-            SaveSettings();
-        }
-    }
-
-    partial void OnIntervalSecondsChanged(double value)
-    {
-        if (double.IsFinite(value))
-        {
-            SaveSettings();
-        }
-    }
-
-    partial void OnIntervalMillisecondsChanged(double value)
-    {
-        if (double.IsFinite(value))
-        {
-            SaveSettings();
-        }
-    }
-
-    partial void OnIsRandomOffsetEnabledChanged(bool value) => SaveSettings();
-
-    partial void OnRandomOffsetMillisecondsChanged(double value)
-    {
-        if (double.IsFinite(value))
-        {
-            SaveSettings();
-        }
-    }
-
-    partial void OnMouseButtonIndexChanged(int value) => SaveSettings();
-
-    partial void OnClickTypeIndexChanged(int value) => SaveSettings();
-
-    partial void OnRepeatCountChanged(double value)
-    {
-        if (double.IsFinite(value))
-        {
-            SaveSettings();
-        }
-    }
-
-    partial void OnRepeatUntilStoppedChanged(bool value) => SaveSettings();
-
-    partial void OnUseCurrentLocationChanged(bool value) => SaveSettings();
-
-    partial void OnCursorXChanged(double value)
-    {
-        if (double.IsFinite(value))
-        {
-            SaveSettings();
-        }
-    }
-
-    partial void OnCursorYChanged(double value)
-    {
-        if (double.IsFinite(value))
-        {
-            SaveSettings();
-        }
-    }
-
-    partial void OnHotkeyKeyChanged(string value) => SaveSettings();
-
-    partial void OnThemeModeChanged(string value)
-    {
-        _themeService.SetThemeMode(value);
-        SaveSettings();
-    }
-
-    partial void OnIsRunningChanged(bool value)
-    {
-        if (value)
-        {
-            _locationPickCancellation?.Cancel();
-            ClearError();
-            var cancellation = new CancellationTokenSource();
-            _clickCancellation = cancellation;
-            _ = RunAutoClickAsync(cancellation);
-        }
-        else
-        {
-            _clickCancellation?.Cancel();
-        }
-    }
-
-    private async Task RunAutoClickAsync(CancellationTokenSource cancellation)
-    {
-        var token = cancellation.Token;
-        try
-        {
-            var button = MouseButtonIndex switch
-            {
-                0 => MouseButton.Left,
-                1 => MouseButton.Right,
-                2 => MouseButton.Middle,
-                _ => throw new InvalidOperationException(
-                    GetResourceString("ErrorInvalidMouseButton", "Select a valid mouse button."))
-            };
-            var clickType = ClickTypeIndex switch
-            {
-                0 => MouseClickType.SingleClick,
-                1 => MouseClickType.DoubleClick,
-                _ => throw new InvalidOperationException(
-                    GetResourceString("ErrorInvalidClickType", "Select a valid click type."))
-            };
-            var repeatUntilStopped = RepeatUntilStopped;
-            var repeatCount = Math.Ceiling(RepeatCount);
-            if (!repeatUntilStopped && (!double.IsFinite(repeatCount) || repeatCount < 1))
-            {
-                throw new InvalidOperationException(
-                    GetResourceString("ErrorInvalidRepeatCount", "Repeat count must be at least 1."));
-            }
-
-            double completedClicks = 0;
-            while (repeatUntilStopped || completedClicks < repeatCount)
-            {
-                token.ThrowIfCancellationRequested();
-                Point? position = UseCurrentLocation
-                    ? null
-                    : new Point(Convert.ToInt32(CursorX), Convert.ToInt32(CursorY));
-
-                var clickStartTimestamp = Stopwatch.GetTimestamp();
-                await _mouseService.ClickAsync(button, clickType, position, token);
-                completedClicks++;
-
-                if (!repeatUntilStopped && completedClicks >= repeatCount)
-                {
-                    break;
-                }
-
-                var targetInterval = GetClickInterval();
-                var elapsed = Stopwatch.GetElapsedTime(clickStartTimestamp);
-                var remainingDelay = targetInterval - elapsed;
-                var delay = remainingDelay > MinimumReleaseGap
-                    ? remainingDelay
-                    : MinimumReleaseGap;
-                await Task.Delay(delay, token);
-            }
-
-            if (!token.IsCancellationRequested)
-            {
-                IsRunning = false;
-            }
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested)
-        {
-        }
-        catch (Exception exception) when (
-            exception is InvalidOperationException or Win32Exception or OverflowException)
-        {
-            ShowError(
-                GetResourceString("ErrorTitleAutoClick", "Auto-click stopped"),
-                string.Format(
-                    CultureInfo.CurrentCulture,
-                    GetResourceString("ErrorAutoClickStoppedFormat", "Auto-click stopped: {0}"),
-                    exception.Message));
-            IsRunning = false;
-        }
-        finally
-        {
-            if (ReferenceEquals(_clickCancellation, cancellation))
-            {
-                _clickCancellation = null;
-            }
-
-            cancellation.Dispose();
-        }
-    }
-
-    private TimeSpan GetClickInterval()
-    {
-        var intervalMilliseconds =
-            IntervalHours * 3_600_000 +
-            IntervalMinutes * 60_000 +
-            IntervalSeconds * 1_000 +
-            IntervalMilliseconds;
-
-        if (!double.IsFinite(intervalMilliseconds) || intervalMilliseconds < 0)
-        {
-            throw new InvalidOperationException(
-                GetResourceString("ErrorInvalidInterval", "Click interval must be a non-negative, finite value."));
-        }
-
-        if (IsRandomOffsetEnabled)
-        {
-            if (!double.IsFinite(RandomOffsetMilliseconds) || RandomOffsetMilliseconds < 0)
-            {
-                throw new InvalidOperationException(
-                    GetResourceString("ErrorInvalidRandomOffset", "Random offset must be a non-negative, finite value."));
-            }
-
-            intervalMilliseconds = Math.Max(
-                0,
-                intervalMilliseconds + (Random.Shared.NextDouble() * 2 - 1) * RandomOffsetMilliseconds);
-        }
-
-        return TimeSpan.FromMilliseconds(intervalMilliseconds);
     }
 
     private void ShowError(string title, string message)
@@ -591,9 +503,76 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
         ErrorMessage = string.Empty;
     }
 
-    private string GetResourceString(string key, string fallback)
+    private void HandleHotkeyPressed(object? sender, EventArgs e)
     {
-        var value = _resourceLoader.GetString(key);
-        return string.IsNullOrEmpty(value) ? fallback : value;
+        _ = _windowService.RunOnUiThread(ToggleRunning);
+    }
+
+    private void HandleLanguageChanged(object? sender, AppLanguage language)
+    {
+        OnPropertyChanged(nameof(StartStopText));
+    }
+
+    private void HandleRunningStateChanged(object? sender, bool isRunning)
+    {
+        _ = _windowService.RunOnUiThread(() => IsRunning = isRunning);
+    }
+
+    private void HandleAutoClickFaulted(object? sender, Exception exception)
+    {
+        _ = _windowService.RunOnUiThread(() =>
+            ShowError(
+                Strings.ErrorTitleAutoClick,
+                Strings.FormatAutoClickStoppedError(exception.Message)));
+    }
+
+    partial void OnIntervalHoursChanged(double value) => PersistIfFinite(value);
+
+    partial void OnIntervalMinutesChanged(double value) => PersistIfFinite(value);
+
+    partial void OnIntervalSecondsChanged(double value) => PersistIfFinite(value);
+
+    partial void OnIntervalMillisecondsChanged(double value) => PersistIfFinite(value);
+
+    partial void OnIsRandomOffsetEnabledChanged(bool value) => PersistSettings();
+
+    partial void OnRandomOffsetMillisecondsChanged(double value) => PersistIfFinite(value);
+
+    partial void OnSelectedMouseButtonChanged(MouseButton value) => PersistSettings();
+
+    partial void OnSelectedClickTypeChanged(MouseClickType value) => PersistSettings();
+
+    partial void OnRepeatCountChanged(double value) => PersistIfFinite(value);
+
+    partial void OnRepeatUntilStoppedChanged(bool value) => PersistSettings();
+
+    partial void OnUseCurrentLocationChanged(bool value) => PersistSettings();
+
+    partial void OnCursorXChanged(double value) => PersistIfFinite(value);
+
+    partial void OnCursorYChanged(double value) => PersistIfFinite(value);
+
+    partial void OnHotkeyKeyChanged(string value) => PersistSettings();
+
+    partial void OnSelectedThemeChanged(AppThemeMode value)
+    {
+        if (_isHydratingSettings)
+        {
+            return;
+        }
+
+        _themeService.SetTheme(value);
+        PersistSettings();
+    }
+
+    partial void OnSelectedLanguageChanged(AppLanguage value)
+    {
+        if (_isHydratingSettings)
+        {
+            return;
+        }
+
+        _localizationService.SetLanguage(value);
+        PersistSettings();
     }
 }

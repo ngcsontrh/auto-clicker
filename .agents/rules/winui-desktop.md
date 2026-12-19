@@ -17,4 +17,4 @@ description: Guardrails for WinUI 3 XAML, MVVM, NativeAOT, theming, and localiza
 - **Theming, Accessibility & Localization**:
   - Use `ThemeResource` brushes (never hardcoded colors) so Light, Dark, and High Contrast themes work automatically.
   - Ensure interactive controls have accessible labels (`AutomationProperties.Name` or visible text) and keyboard navigation.
-  - Keep localizable UI strings in `src/AutoClicker.Desktop/Strings/en-us/Resources.resw` rather than scattering hardcoded text where resources are used.
+  - Keep localizable UI strings in `src/AutoClicker.Desktop/I18N/Resources*.resx` (`Resources.resx`, `Resources.vi-VN.resx`, `Resources.zh-CN.resx`) rather than scattering hardcoded text where resources are used.

@@ -110,4 +110,15 @@ public sealed class HotkeyServiceTests
         _ = Assert.Throws<ObjectDisposedException>(() => service.TryInitialize(nint.Zero, out _));
         _ = Assert.Throws<ObjectDisposedException>(() => service.TrySetKey("F7", out _));
     }
+
+    [Fact]
+    public void HotkeyPressed_SupportsStandardEventHandlerSubscription()
+    {
+        using var service = new HotkeyService();
+        IHotkeyService hotkeyService = service;
+        EventHandler handler = (_, _) => { };
+
+        hotkeyService.HotkeyPressed += handler;
+        hotkeyService.HotkeyPressed -= handler;
+    }
 }
