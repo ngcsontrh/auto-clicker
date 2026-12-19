@@ -13,6 +13,16 @@ public interface IMouseService
     /// </summary>
     void Click(MouseButton button, MouseClickType clickType, Point? position = null);
 
+    /// <summary>
+    /// Performs a single or double click asynchronously, holding each button press briefly
+    /// so frame-polled and fullscreen games reliably register the input.
+    /// </summary>
+    Task ClickAsync(
+        MouseButton button,
+        MouseClickType clickType,
+        Point? position = null,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Waits for a screen location to be selected with the left mouse button.</summary>
     Task<Point> PickLocationAsync(CancellationToken cancellationToken);
 }

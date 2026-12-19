@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.Text.Json;
@@ -12,6 +13,8 @@ namespace AutoClicker.Desktop.ViewModels;
 
 public sealed partial class MainPageViewModel : ObservableObject, IDisposable
 {
+    private static readonly TimeSpan MinimumReleaseGap = TimeSpan.FromMilliseconds(20);
+
     private readonly IHotkeyService _hotkeyService;
     private readonly IMouseService _mouseService;
     private readonly ISettingsService _settingsService;
@@ -496,7 +499,8 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
                     ? null
                     : new Point(Convert.ToInt32(CursorX), Convert.ToInt32(CursorY));
 
-                _mouseService.Click(button, clickType, position);
+                var clickStartTimestamp = Stopwatch.GetTimestamp();
+                await _mouseService.ClickAsync(button, clickType, position, token);
                 completedClicks++;
 
                 if (!repeatUntilStopped && completedClicks >= repeatCount)
@@ -504,7 +508,13 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
                     break;
                 }
 
-                await Task.Delay(GetClickInterval(), token);
+                var targetInterval = GetClickInterval();
+                var elapsed = Stopwatch.GetElapsedTime(clickStartTimestamp);
+                var remainingDelay = targetInterval - elapsed;
+                var delay = remainingDelay > MinimumReleaseGap
+                    ? remainingDelay
+                    : MinimumReleaseGap;
+                await Task.Delay(delay, token);
             }
 
             if (!token.IsCancellationRequested)

@@ -29,3 +29,5 @@ WM_SYSKEYDOWN
 
 // Window & DPI
 GetDpiForWindow
+GetSystemMetrics
+SYSTEM_METRICS_INDEX
