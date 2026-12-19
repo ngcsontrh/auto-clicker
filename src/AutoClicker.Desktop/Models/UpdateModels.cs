@@ -2,7 +2,12 @@ using System.Globalization;
 
 namespace AutoClicker.Desktop.Models;
 
-public readonly record struct ReleaseVersion(int Major, int Minor, int Patch, string? Prerelease = null)
+public readonly record struct ReleaseVersion(
+    int Major,
+    int Minor,
+    int Patch,
+    int Revision = 0,
+    string? Prerelease = null)
     : IComparable<ReleaseVersion>
 {
     public bool IsPrerelease => !string.IsNullOrEmpty(Prerelease);
@@ -50,13 +55,25 @@ public readonly record struct ReleaseVersion(int Major, int Minor, int Patch, st
 
         var majorSpan = span[..firstDot];
         var minorSpan = remaining[..secondDot];
-        var patchSpan = remaining[(secondDot + 1)..];
+        var patchAndRevision = remaining[(secondDot + 1)..];
 
-        // Allow optional 4th numeric segment (e.g., AssemblyVersion 1.0.3.0)
-        var thirdDot = patchSpan.IndexOf('.');
+        var revision = 0;
+        var thirdDot = patchAndRevision.IndexOf('.');
+        ReadOnlySpan<char> patchSpan;
         if (thirdDot >= 0)
         {
-            patchSpan = patchSpan[..thirdDot];
+            patchSpan = patchAndRevision[..thirdDot];
+            var revisionSpan = patchAndRevision[(thirdDot + 1)..];
+            if (revisionSpan.IsEmpty ||
+                revisionSpan.Contains('.') ||
+                !int.TryParse(revisionSpan, NumberStyles.None, CultureInfo.InvariantCulture, out revision))
+            {
+                return false;
+            }
+        }
+        else
+        {
+            patchSpan = patchAndRevision;
         }
 
         if (!int.TryParse(majorSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var major) ||
@@ -66,7 +83,12 @@ public readonly record struct ReleaseVersion(int Major, int Minor, int Patch, st
             return false;
         }
 
-        version = new ReleaseVersion(major, minor, patch, string.IsNullOrEmpty(prerelease) ? null : prerelease);
+        version = new ReleaseVersion(
+            major,
+            minor,
+            patch,
+            revision,
+            string.IsNullOrEmpty(prerelease) ? null : prerelease);
         return true;
     }
 
@@ -90,6 +112,12 @@ public readonly record struct ReleaseVersion(int Major, int Minor, int Patch, st
             return patchCompare;
         }
 
+        var revisionCompare = Revision.CompareTo(other.Revision);
+        if (revisionCompare != 0)
+        {
+            return revisionCompare;
+        }
+
         if (IsPrerelease != other.IsPrerelease)
         {
             return IsPrerelease ? -1 : 1;
@@ -106,9 +134,14 @@ public readonly record struct ReleaseVersion(int Major, int Minor, int Patch, st
 
     public static bool operator <=(ReleaseVersion left, ReleaseVersion right) => left.CompareTo(right) <= 0;
 
-    public override string ToString() => IsPrerelease
-        ? string.Create(CultureInfo.InvariantCulture, $"{Major}.{Minor}.{Patch}-{Prerelease}")
-        : string.Create(CultureInfo.InvariantCulture, $"{Major}.{Minor}.{Patch}");
+    public override string ToString()
+    {
+        var core = Revision > 0
+            ? string.Create(CultureInfo.InvariantCulture, $"{Major}.{Minor}.{Patch}.{Revision}")
+            : string.Create(CultureInfo.InvariantCulture, $"{Major}.{Minor}.{Patch}");
+
+        return IsPrerelease ? $"{core}-{Prerelease}" : core;
+    }
 }
 
 public sealed record UpdateReleaseInfo(

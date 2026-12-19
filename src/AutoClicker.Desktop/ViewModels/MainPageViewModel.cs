@@ -6,6 +6,7 @@ using AutoClicker.Desktop.Services;
 using AutoClicker.Win32;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 namespace AutoClicker.Desktop.ViewModels;
@@ -223,6 +224,8 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(CanDownloadUpdate))]
     [NotifyPropertyChangedFor(nameof(CanCloseUpdateBanner))]
     [NotifyPropertyChangedFor(nameof(ShowUpdateActionButton))]
+    [NotifyPropertyChangedFor(nameof(UpdateActionButtonVisibility))]
+    [NotifyPropertyChangedFor(nameof(UpdateDownloadProgressVisibility))]
     [NotifyPropertyChangedFor(nameof(UpdateActionButtonText))]
     [NotifyCanExecuteChangedFor(nameof(CheckForUpdatesCommand))]
     [NotifyCanExecuteChangedFor(nameof(DownloadAndApplyUpdateCommand))]
@@ -233,12 +236,14 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanDownloadUpdate))]
     [NotifyPropertyChangedFor(nameof(ShowUpdateActionButton))]
+    [NotifyPropertyChangedFor(nameof(UpdateActionButtonVisibility))]
     [NotifyPropertyChangedFor(nameof(UpdateActionButtonText))]
     [NotifyCanExecuteChangedFor(nameof(DownloadAndApplyUpdateCommand))]
     [NotifyCanExecuteChangedFor(nameof(ExecuteUpdateActionCommand))]
     public partial bool HasAvailableUpdate { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UpdateBannerVisibility))]
     public partial bool IsUpdateBannerOpen { get; set; }
 
     [ObservableProperty]
@@ -267,6 +272,18 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
     public bool CanCloseUpdateBanner => !IsDownloadingUpdate;
 
     public bool ShowUpdateActionButton => CanDownloadUpdate || IsDownloadingUpdate;
+
+    public Visibility UpdateBannerVisibility => IsUpdateBannerOpen
+        ? Visibility.Visible
+        : Visibility.Collapsed;
+
+    public Visibility UpdateActionButtonVisibility => ShowUpdateActionButton
+        ? Visibility.Visible
+        : Visibility.Collapsed;
+
+    public Visibility UpdateDownloadProgressVisibility => IsDownloadingUpdate
+        ? Visibility.Visible
+        : Visibility.Collapsed;
 
     public string UpdateActionButtonText => IsDownloadingUpdate
         ? Strings.CancelUpdateButton
@@ -473,7 +490,7 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
                 IsUpdateBannerOpen = true;
             }
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
         }
         catch (Exception exception) when (
@@ -540,7 +557,7 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
 
             _windowService.Close();
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
             UpdateBannerSeverity = InfoBarSeverity.Informational;
             UpdateBannerTitle = Strings.UpdateTitleAvailable;
@@ -548,7 +565,7 @@ public sealed partial class MainPageViewModel : ObservableObject, IDisposable
             IsUpdateBannerOpen = true;
         }
         catch (Exception exception) when (
-            exception is HttpRequestException or IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException)
+            exception is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException)
         {
             UpdateBannerSeverity = InfoBarSeverity.Error;
             UpdateBannerTitle = Strings.UpdateTitleError;

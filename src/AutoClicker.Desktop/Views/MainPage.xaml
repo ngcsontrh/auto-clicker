@@ -42,31 +42,31 @@
                 x:Name="UpdateInfoBar"
                 Grid.Row="1"
                 Margin="0,0,0,12"
-                x:Load="{x:Bind ViewModel.IsUpdateBannerOpen, Mode=OneWay}"
                 AutomationProperties.AutomationId="UpdateInfoBar"
                 IsClosable="{x:Bind ViewModel.CanCloseUpdateBanner, Mode=OneWay}"
                 IsOpen="{x:Bind ViewModel.IsUpdateBannerOpen, Mode=TwoWay}"
                 Message="{x:Bind ViewModel.UpdateBannerMessage, Mode=OneWay}"
                 Severity="{x:Bind ViewModel.UpdateBannerSeverity, Mode=OneWay}"
-                Title="{x:Bind ViewModel.UpdateBannerTitle, Mode=OneWay}">
+                Title="{x:Bind ViewModel.UpdateBannerTitle, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.UpdateBannerVisibility, Mode=OneWay}">
                 <InfoBar.ActionButton>
                     <Button
                         x:Name="UpdateActionButton"
-                        x:Load="{x:Bind ViewModel.ShowUpdateActionButton, Mode=OneWay}"
                         AutomationProperties.AutomationId="UpdateActionButton"
                         Command="{x:Bind ViewModel.ExecuteUpdateActionCommand}"
-                        Content="{x:Bind ViewModel.UpdateActionButtonText, Mode=OneWay}" />
+                        Content="{x:Bind ViewModel.UpdateActionButtonText, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.UpdateActionButtonVisibility, Mode=OneWay}" />
                 </InfoBar.ActionButton>
                 <InfoBar.Content>
                     <ProgressBar
                         x:Name="UpdateDownloadProgressBar"
                         Margin="0,0,0,12"
-                        x:Load="{x:Bind ViewModel.IsDownloadingUpdate, Mode=OneWay}"
                         AutomationProperties.AutomationId="UpdateDownloadProgressBar"
                         IsIndeterminate="{x:Bind ViewModel.IsUpdateProgressIndeterminate, Mode=OneWay}"
                         Maximum="100"
                         Minimum="0"
-                        Value="{x:Bind ViewModel.UpdateDownloadProgress, Mode=OneWay}" />
+                        Value="{x:Bind ViewModel.UpdateDownloadProgress, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.UpdateDownloadProgressVisibility, Mode=OneWay}" />
                 </InfoBar.Content>
             </InfoBar>
 

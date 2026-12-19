@@ -375,7 +375,11 @@ public sealed class UpdateService : IUpdateService
 
         var assemblyVersion = assembly.GetName().Version;
         return assemblyVersion is not null
-            ? new ReleaseVersion(assemblyVersion.Major, assemblyVersion.Minor, Math.Max(0, assemblyVersion.Build))
+            ? new ReleaseVersion(
+                assemblyVersion.Major,
+                assemblyVersion.Minor,
+                Math.Max(0, assemblyVersion.Build),
+                Math.Max(0, assemblyVersion.Revision))
             : new ReleaseVersion(1, 0, 0);
     }
 
