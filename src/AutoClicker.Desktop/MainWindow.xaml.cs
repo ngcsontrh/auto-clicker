@@ -37,7 +37,12 @@ public sealed partial class MainWindow : Window
         {
             AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard;
         }
-        AppWindow.SetIcon("Assets/AppIcon.ico");
+        var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+        if (File.Exists(iconPath))
+        {
+            AppWindow.SetIcon(iconPath);
+            AppWindow.SetTaskbarIcon(iconPath);
+        }
 
         var windowHandle = WindowNative.GetWindowHandle(this);
         var scale = WindowDpiHelper.GetScaleFactor(windowHandle);
