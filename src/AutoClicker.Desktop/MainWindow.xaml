@@ -13,6 +13,23 @@
     </Window.SystemBackdrop>
 
     <Grid x:Name="WindowRoot">
-        <local:MainPage />
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TitleBar
+            x:Name="AppTitleBar"
+            x:Uid="AppTitleBar"
+            Grid.Row="0"
+            AutomationProperties.AutomationId="AppTitleBar"
+            IsBackButtonVisible="False"
+            IsPaneToggleButtonVisible="False">
+            <TitleBar.IconSource>
+                <ImageIconSource ImageSource="ms-appx:///Assets/Square44x44Logo.targetsize-48_altform-lightunplated.png" />
+            </TitleBar.IconSource>
+        </TitleBar>
+
+        <local:MainPage Grid.Row="1" />
     </Grid>
 </Window>

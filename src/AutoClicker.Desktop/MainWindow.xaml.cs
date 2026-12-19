@@ -31,7 +31,12 @@ public sealed partial class MainWindow : Window
 
         ApplyTheme();
 
-        ExtendsContentIntoTitleBar = false;
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
+        if (AppWindowTitleBar.IsCustomizationSupported())
+        {
+            AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard;
+        }
         AppWindow.SetIcon("Assets/AppIcon.ico");
 
         var windowHandle = WindowNative.GetWindowHandle(this);
