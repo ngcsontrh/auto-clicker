@@ -11,9 +11,9 @@ namespace AutoClicker.Desktop;
 /// <summary>
 /// The main content page displayed inside the application window.
 /// </summary>
-public sealed partial class MainPage : Page
+public sealed partial class MainPage : UserControl
 {
-    private readonly ResourceLoader _resourceLoader = new();
+    private ResourceLoader? _resourceLoader;
 
     public MainPage()
     {
@@ -89,6 +89,7 @@ public sealed partial class MainPage : Page
 
     private string GetResourceString(string key, string fallback)
     {
+        _resourceLoader ??= new ResourceLoader();
         var value = _resourceLoader.GetString(key);
         return string.IsNullOrEmpty(value) ? fallback : value;
     }

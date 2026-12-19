@@ -1,6 +1,7 @@
 using AutoClicker.Desktop.Services;
 using AutoClicker.Win32;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Windows.Graphics;
@@ -9,7 +10,7 @@ using WinRT.Interop;
 namespace AutoClicker.Desktop;
 
 /// <summary>
-/// The application window. This hosts a Frame that displays pages.
+/// The application window hosting the main view.
 /// </summary>
 public sealed partial class MainWindow : Window
 {
@@ -17,12 +18,15 @@ public sealed partial class MainWindow : Window
     private const double DefaultHeightDip = 630;
 
     private readonly IThemeService _themeService;
+    private bool _hasTrimmedStartupMemory;
 
     public MainWindow()
     {
         InitializeComponent();
         _themeService = App.Services.GetRequiredService<IThemeService>();
         _themeService.ThemeChanged += ThemeService_ThemeChanged;
+        Activated += MainWindow_Activated;
+        AppWindow.Changed += AppWindow_Changed;
         Closed += MainWindow_Closed;
 
         ApplyTheme();
@@ -37,14 +41,51 @@ public sealed partial class MainWindow : Window
             (int)Math.Ceiling(DefaultHeightDip * scale)));
 
         CenterWindow();
+    }
 
-        // Navigate the root frame to the main page on startup.
-        _ = RootFrame.Navigate(typeof(MainPage));
+    private void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
+    {
+        if (_hasTrimmedStartupMemory)
+        {
+            return;
+        }
+
+        _hasTrimmedStartupMemory = true;
+        Activated -= MainWindow_Activated;
+
+        var timer = DispatcherQueue.CreateTimer();
+        timer.Interval = TimeSpan.FromMilliseconds(500);
+        timer.IsRepeating = false;
+        timer.Tick += StartupTrimTimer_Tick;
+        timer.Start();
+    }
+
+    private static void StartupTrimTimer_Tick(DispatcherQueueTimer sender, object args)
+    {
+        sender.Tick -= StartupTrimTimer_Tick;
+        TrimProcessMemory();
+    }
+
+    private void AppWindow_Changed(AppWindow sender, AppWindowChangedEventArgs args)
+    {
+        if (args.DidPresenterChange &&
+            sender.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized })
+        {
+            TrimProcessMemory();
+        }
+    }
+
+    private static void TrimProcessMemory()
+    {
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        _ = ProcessMemoryHelper.TrimWorkingSet();
     }
 
     private void MainWindow_Closed(object sender, WindowEventArgs args)
     {
         _themeService.ThemeChanged -= ThemeService_ThemeChanged;
+        Activated -= MainWindow_Activated;
+        AppWindow.Changed -= AppWindow_Changed;
         Closed -= MainWindow_Closed;
     }
 

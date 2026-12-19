@@ -13,11 +13,6 @@
     </Window.SystemBackdrop>
 
     <Grid x:Name="WindowRoot">
-        <!--
-            The Frame hosts pages for your application content. Add your UI to
-            MainPage.xaml rather than here so you can use Page features such as
-            navigation events and the Loaded lifecycle.
-        -->
-        <Frame x:Name="RootFrame" />
+        <local:MainPage />
     </Grid>
 </Window>

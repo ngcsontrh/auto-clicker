@@ -31,3 +31,7 @@ WM_SYSKEYDOWN
 GetDpiForWindow
 GetSystemMetrics
 SYSTEM_METRICS_INDEX
+
+// Process Memory
+GetCurrentProcess
+SetProcessWorkingSetSizeEx
