@@ -7,10 +7,26 @@ authors.workspace = true
 repository.workspace = true
 
 [features]
-default = []
+default = ["wayland-wlr", "evdev-backend", "portal"]
 evdev-backend = []
 wayland-wlr = []
 portal = []
 
 [dependencies]
 autoclicker-core.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+async-io = "2"
+futures-lite = "2"
+libc = "0.2"
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "unstable"] }
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+zbus = { version = "6", default-features = false, features = ["default-rt", "proxy", "service"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+tempfile.workspace = true
+wayland-protocols = { version = "0.32", features = ["client", "server", "unstable"] }
+wayland-protocols-wlr = { version = "0.3", features = ["client", "server"] }
+wayland-server = "0.31"
+
