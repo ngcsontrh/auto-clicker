@@ -123,7 +123,7 @@ impl AutoClickerView {
                 .cursor_text()
                 .on_click(cx.listener(move |this, _, window, cx| {
                     this.controller.begin_edit_field(field);
-                    window.focus(&this.focus_handle);
+                    window.focus(&this.focus_handle, cx);
                     cx.notify();
                 }))
                 .child(
@@ -738,14 +738,12 @@ impl Render for AutoClickerView {
                     .child(
                         div()
                             .flex_1()
-                            .basis(px(0.0))
                             .min_w_0()
                             .child(card(strings.click_options_header, options_body)),
                     )
                     .child(
                         div()
                             .flex_1()
-                            .basis(px(0.0))
                             .min_w_0()
                             .child(card(strings.click_repeat_header, repeat_body)),
                     ),
@@ -759,14 +757,12 @@ impl Render for AutoClickerView {
                     .child(
                         div()
                             .flex_1()
-                            .basis(px(0.0))
                             .min_w_0()
                             .child(card(strings.cursor_position_header, position_body)),
                     )
                     .child(
                         div()
                             .flex_1()
-                            .basis(px(0.0))
                             .min_w_0()
                             .child(card(strings.settings_header, settings_body)),
                     ),

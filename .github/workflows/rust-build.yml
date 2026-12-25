@@ -39,9 +39,12 @@ jobs:
         run: cargo test --workspace --target x86_64-pc-windows-msvc
 
       - name: Build release binaries (desktop GPUI + updater)
+        shell: pwsh
         run: |
           cargo build --release --target x86_64-pc-windows-msvc -p autoclicker-desktop --features gpui-ui
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo build --release --target x86_64-pc-windows-msvc -p autoclicker-updater
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Package portable zip
         shell: pwsh
