@@ -1,23 +1,230 @@
+use std::time::Duration;
+
 use autoclicker_core::{
-    AppLanguage, AppThemeMode, MouseButton, MouseClickType, FUNCTION_KEYS,
+    AppLanguage, AppThemeMode, MouseButton, MouseClickType, ThemePalette, FUNCTION_KEYS,
 };
 use gpui::*;
 
-use crate::state::AppController;
+use crate::state::{AppController, NumericField};
 
 pub struct AutoClickerView {
     controller: AppController,
+    focus_handle: FocusHandle,
 }
 
 impl AutoClickerView {
-    pub fn new(controller: AppController) -> Self {
-        Self { controller }
+    pub fn new(controller: AppController, cx: &mut Context<Self>) -> Self {
+        let focus_handle = cx.focus_handle();
+
+        // Poll global hotkey, engine state, and location picker events on the UI thread.
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(40))
+                    .await;
+                let keep_alive = this.update(cx, |view, cx| {
+                    if view.controller.drain_events() {
+                        cx.notify();
+                    }
+                });
+                if keep_alive.is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
+
+        Self {
+            controller,
+            focus_handle,
+        }
+    }
+
+    fn handle_key_down(
+        &mut self,
+        event: &KeyDownEvent,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let key = event.keystroke.key.as_str();
+        if self.controller.hotkey_modal_open && key == "escape" {
+            self.controller.hotkey_modal_open = false;
+            cx.notify();
+            return;
+        }
+        if self.controller.is_picking_location && key == "escape" {
+            self.controller.cancel_location_pick();
+            cx.notify();
+            return;
+        }
+        if self.controller.active_field.is_none() {
+            return;
+        }
+        match key {
+            "backspace" => {
+                self.controller.pop_field_char();
+                cx.notify();
+            }
+            "enter" | "escape" => {
+                self.controller.commit_active_field();
+                cx.notify();
+            }
+            s if s.len() == 1 => {
+                if let Some(ch) = s.chars().next() {
+                    if ch.is_ascii_digit() || ch == '-' {
+                        self.controller.push_field_char(ch);
+                        cx.notify();
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn numeric_box(
+        &self,
+        id: &'static str,
+        field: NumericField,
+        enabled: bool,
+        width_px: f32,
+        palette: ThemePalette,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let active = self.controller.active_field == Some(field);
+        let border = if active {
+            palette.accent
+        } else {
+            palette.input_border
+        };
+        let text_color = if enabled {
+            palette.text_primary
+        } else {
+            palette.text_secondary
+        };
+
+        let mut container = div()
+            .id(id)
+            .flex()
+            .items_center()
+            .justify_between()
+            .w(px(width_px))
+            .h(px(30.0))
+            .px_2()
+            .rounded_sm()
+            .bg(rgb(palette.input_bg))
+            .border_1()
+            .border_color(rgb(border))
+            .text_xs()
+            .text_color(rgb(text_color))
+            .child(self.controller.field_display(field));
+
+        if enabled {
+            container = container
+                .cursor_text()
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.controller.begin_edit_field(field);
+                    window.focus(&this.focus_handle);
+                    cx.notify();
+                }))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap_0p5()
+                        .child(
+                            div()
+                                .id(SharedString::from(format!("{id}-dec")))
+                                .px_1()
+                                .rounded_sm()
+                                .text_color(rgb(palette.text_secondary))
+                                .cursor_pointer()
+                                .hover(|s| s.bg(rgb(palette.subtle_bg)))
+                                .child("−")
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.controller.step_field(field, -1);
+                                    cx.notify();
+                                })),
+                        )
+                        .child(
+                            div()
+                                .id(SharedString::from(format!("{id}-inc")))
+                                .px_1()
+                                .rounded_sm()
+                                .text_color(rgb(palette.text_secondary))
+                                .cursor_pointer()
+                                .hover(|s| s.bg(rgb(palette.subtle_bg)))
+                                .child("+")
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.controller.step_field(field, 1);
+                                    cx.notify();
+                                })),
+                        ),
+                );
+        }
+
+        container.into_any_element()
+    }
+
+    fn radio(
+        &self,
+        id: &'static str,
+        label: &'static str,
+        selected: bool,
+        palette: ThemePalette,
+        on_select: impl Fn(&mut Self, &ClickEvent, &mut Window, &mut Context<Self>) + 'static,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        div()
+            .id(id)
+            .flex()
+            .items_center()
+            .gap_2()
+            .cursor_pointer()
+            .child(
+                div()
+                    .w(px(16.0))
+                    .h(px(16.0))
+                    .rounded_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .border_1()
+                    .border_color(rgb(if selected {
+                        palette.accent
+                    } else {
+                        palette.input_border
+                    }))
+                    .bg(rgb(if selected {
+                        palette.accent
+                    } else {
+                        palette.input_bg
+                    }))
+                    .child(div().w(px(6.0)).h(px(6.0)).rounded_full().bg(rgb(
+                        if selected {
+                            palette.accent_text
+                        } else {
+                            palette.input_bg
+                        },
+                    ))),
+            )
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(rgb(palette.text_primary))
+                    .child(label),
+            )
+            .on_click(cx.listener(on_select))
+            .into_any_element()
     }
 }
 
 impl Render for AutoClickerView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let palette = self.controller.palette(true);
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let system_dark = matches!(
+            window.appearance(),
+            WindowAppearance::Dark | WindowAppearance::VibrantDark
+        );
+        let palette = self.controller.palette(system_dark);
         let strings = self.controller.strings();
         let is_running = self.controller.engine.is_running();
 
@@ -25,7 +232,7 @@ impl Render for AutoClickerView {
             div()
                 .flex()
                 .flex_col()
-                .gap_2()
+                .gap_3()
                 .p_3()
                 .rounded_md()
                 .bg(rgb(palette.card_bg))
@@ -43,10 +250,11 @@ impl Render for AutoClickerView {
 
         let chip = |label: String, active: bool| {
             div()
-                .px_3()
+                .px_2p5()
                 .py_1()
                 .rounded_sm()
                 .text_xs()
+                .cursor_pointer()
                 .bg(rgb(if active {
                     palette.accent
                 } else {
@@ -60,256 +268,453 @@ impl Render for AutoClickerView {
                 .child(label)
         };
 
-        let interval_row = div()
+        // Row 1: Click interval (full width)
+        let interval_body = div()
             .flex()
             .flex_col()
-            .gap_2()
-            .child(
-                div()
-                    .flex()
-                    .gap_2()
-                    .text_xs()
-                    .text_color(rgb(palette.text_secondary))
-                    .child(format!("{}: {}", strings.hours_label, self.controller.settings.interval_hours))
-                    .child(format!("{}: {}", strings.minutes_label, self.controller.settings.interval_minutes))
-                    .child(format!("{}: {}", strings.seconds_label, self.controller.settings.interval_seconds))
-                    .child(format!("{}: {}", strings.milliseconds_label, self.controller.settings.interval_milliseconds)),
-            )
-            .child(
-                div()
-                    .text_xs()
-                    .text_color(rgb(palette.text_secondary))
-                    .child(format!(
-                        "{}: {} (±{} ms)",
-                        strings.random_offset,
-                        if self.controller.settings.is_random_offset_enabled { "ON" } else { "OFF" },
-                        self.controller.settings.random_offset_milliseconds
-                    )),
-            );
-
-        let options_row = div()
-            .flex()
-            .flex_col()
-            .gap_2()
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(div().text_xs().text_color(rgb(palette.text_secondary)).child(strings.mouse_button_label))
-                    .child(
-                        chip(
-                            strings.mouse_button_left.to_string(),
-                            self.controller.settings.mouse_button_index == MouseButton::Left.as_index(),
-                        )
-                        .id("btn-left")
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.controller.set_mouse_button(MouseButton::Left);
-                            cx.notify();
-                        })),
-                    )
-                    .child(
-                        chip(
-                            strings.mouse_button_right.to_string(),
-                            self.controller.settings.mouse_button_index == MouseButton::Right.as_index(),
-                        )
-                        .id("btn-right")
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.controller.set_mouse_button(MouseButton::Right);
-                            cx.notify();
-                        })),
-                    )
-                    .child(
-                        chip(
-                            strings.mouse_button_middle.to_string(),
-                            self.controller.settings.mouse_button_index == MouseButton::Middle.as_index(),
-                        )
-                        .id("btn-middle")
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.controller.set_mouse_button(MouseButton::Middle);
-                            cx.notify();
-                        })),
-                    ),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(div().text_xs().text_color(rgb(palette.text_secondary)).child(strings.click_type_label))
-                    .child(
-                        chip(
-                            strings.click_type_single.to_string(),
-                            self.controller.settings.click_type_index == MouseClickType::SingleClick.as_index(),
-                        )
-                        .id("click-single")
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.controller.set_click_type(MouseClickType::SingleClick);
-                            cx.notify();
-                        })),
-                    )
-                    .child(
-                        chip(
-                            strings.click_type_double.to_string(),
-                            self.controller.settings.click_type_index == MouseClickType::DoubleClick.as_index(),
-                        )
-                        .id("click-double")
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.controller.set_click_type(MouseClickType::DoubleClick);
-                            cx.notify();
-                        })),
-                    ),
-            );
-
-        let repeat_row = div()
-            .flex()
-            .flex_col()
-            .gap_1()
-            .text_xs()
-            .text_color(rgb(palette.text_secondary))
-            .child(if self.controller.settings.repeat_until_stopped {
-                strings.repeat_until_stopped.to_string()
-            } else {
-                format!(
-                    "{} {} {}",
-                    strings.repeat_fixed,
-                    self.controller.settings.repeat_count as u64,
-                    strings.repeat_times
-                )
-            });
-
-        let position_row = div()
-            .flex()
-            .flex_col()
-            .gap_1()
-            .text_xs()
-            .text_color(rgb(palette.text_secondary))
-            .child(if self.controller.settings.use_current_location {
-                strings.current_position.to_string()
-            } else {
-                format!(
-                    "{}: {}, {}: {}",
-                    strings.cursor_x_label,
-                    self.controller.settings.cursor_x as i32,
-                    strings.cursor_y_label,
-                    self.controller.settings.cursor_y as i32
-                )
-            });
-
-        let settings_row = div()
-            .flex()
-            .flex_col()
-            .gap_2()
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(div().text_xs().text_color(rgb(palette.text_secondary)).child(strings.theme_label))
-                    .child(
-                        chip(strings.theme_system.to_string(), self.controller.theme_mode() == AppThemeMode::System)
-                            .id("theme-system")
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.controller.set_theme_mode(AppThemeMode::System);
-                                cx.notify();
-                            })),
-                    )
-                    .child(
-                        chip(strings.theme_light.to_string(), self.controller.theme_mode() == AppThemeMode::Light)
-                            .id("theme-light")
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.controller.set_theme_mode(AppThemeMode::Light);
-                                cx.notify();
-                            })),
-                    )
-                    .child(
-                        chip(strings.theme_dark.to_string(), self.controller.theme_mode() == AppThemeMode::Dark)
-                            .id("theme-dark")
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.controller.set_theme_mode(AppThemeMode::Dark);
-                                cx.notify();
-                            })),
-                    ),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(div().text_xs().text_color(rgb(palette.text_secondary)).child(strings.language_label))
-                    .child(
-                        chip("EN".to_string(), self.controller.localization.current() == AppLanguage::English)
-                            .id("lang-en")
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.controller.set_language(AppLanguage::English);
-                                cx.notify();
-                            })),
-                    )
-                    .child(
-                        chip("VI".to_string(), self.controller.localization.current() == AppLanguage::Vietnamese)
-                            .id("lang-vi")
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.controller.set_language(AppLanguage::Vietnamese);
-                                cx.notify();
-                            })),
-                    )
-                    .child(
-                        chip("ZH".to_string(), self.controller.localization.current() == AppLanguage::ChineseSimplified)
-                            .id("lang-zh")
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.controller.set_language(AppLanguage::ChineseSimplified);
-                                cx.notify();
-                            })),
-                    ),
-            )
+            .gap_3()
             .child(
                 div()
                     .flex()
                     .flex_wrap()
                     .items_center()
-                    .gap_1()
-                    .child(div().text_xs().text_color(rgb(palette.text_secondary)).child(strings.hotkey_setting_label))
-                    .children(FUNCTION_KEYS.iter().map(|key| {
-                        let key_str = (*key).to_string();
-                        let active = self.controller.settings.hotkey_key == *key;
-                        chip(key_str.clone(), active)
-                            .id(SharedString::from(format!("hk-{key}")))
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.controller.set_hotkey(&key_str);
-                                cx.notify();
-                            }))
-                    })),
-            );
-
-        let mut root = div()
-            .flex()
-            .flex_col()
-            .size_full()
-            .p_4()
-            .gap_3()
-            .bg(rgb(palette.window_bg))
-            .text_color(rgb(palette.text_primary))
+                    .gap_2()
+                    .child(self.numeric_box("num-hours", NumericField::Hours, true, 78.0, palette, cx))
+                    .child(div().text_xs().text_color(rgb(palette.text_secondary)).child(strings.hours_label))
+                    .child(self.numeric_box("num-mins", NumericField::Minutes, true, 78.0, palette, cx))
+                    .child(div().text_xs().text_color(rgb(palette.text_secondary)).child(strings.minutes_label))
+                    .child(self.numeric_box("num-secs", NumericField::Seconds, true, 78.0, palette, cx))
+                    .child(div().text_xs().text_color(rgb(palette.text_secondary)).child(strings.seconds_label))
+                    .child(self.numeric_box("num-ms", NumericField::Milliseconds, true, 90.0, palette, cx))
+                    .child(div().text_xs().text_color(rgb(palette.text_secondary)).child(strings.milliseconds_label)),
+            )
             .child(
                 div()
                     .flex()
                     .items_center()
-                    .justify_between()
+                    .gap_2()
                     .child(
                         div()
-                            .text_lg()
-                            .font_weight(FontWeight::BOLD)
-                            .child(strings.app_title),
+                            .id("chk-random-offset")
+                            .flex()
+                            .items_center()
+                            .gap_2()
+                            .cursor_pointer()
+                            .child(
+                                div()
+                                    .w(px(16.0))
+                                    .h(px(16.0))
+                                    .rounded_sm()
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .border_1()
+                                    .border_color(rgb(if self.controller.settings.is_random_offset_enabled {
+                                        palette.accent
+                                    } else {
+                                        palette.input_border
+                                    }))
+                                    .bg(rgb(if self.controller.settings.is_random_offset_enabled {
+                                        palette.accent
+                                    } else {
+                                        palette.input_bg
+                                    }))
+                                    .text_xs()
+                                    .text_color(rgb(palette.accent_text))
+                                    .child(if self.controller.settings.is_random_offset_enabled {
+                                        "✓"
+                                    } else {
+                                        ""
+                                    }),
+                            )
+                            .child(div().text_xs().text_color(rgb(palette.text_primary)).child(strings.random_offset))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                let next = !this.controller.settings.is_random_offset_enabled;
+                                this.controller.set_random_offset_enabled(next);
+                                cx.notify();
+                            })),
+                    )
+                    .child(self.numeric_box(
+                        "num-offset",
+                        NumericField::RandomOffsetMs,
+                        self.controller.settings.is_random_offset_enabled,
+                        86.0,
+                        palette,
+                        cx,
+                    ))
+                    .child(div().text_xs().text_color(rgb(palette.text_secondary)).child(strings.milliseconds_label)),
+            );
+
+        // Row 2 Left: Click options
+        let options_body = div()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        div()
+                            .w(px(88.0))
+                            .text_xs()
+                            .text_color(rgb(palette.text_secondary))
+                            .child(strings.mouse_button_label),
                     )
                     .child(
                         div()
+                            .flex()
+                            .gap_1()
+                            .child(
+                                chip(
+                                    strings.mouse_button_left.to_string(),
+                                    self.controller.settings.mouse_button_index == MouseButton::Left.as_index(),
+                                )
+                                .id("btn-left")
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.controller.set_mouse_button(MouseButton::Left);
+                                    cx.notify();
+                                })),
+                            )
+                            .child(
+                                chip(
+                                    strings.mouse_button_right.to_string(),
+                                    self.controller.settings.mouse_button_index == MouseButton::Right.as_index(),
+                                )
+                                .id("btn-right")
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.controller.set_mouse_button(MouseButton::Right);
+                                    cx.notify();
+                                })),
+                            )
+                            .child(
+                                chip(
+                                    strings.mouse_button_middle.to_string(),
+                                    self.controller.settings.mouse_button_index == MouseButton::Middle.as_index(),
+                                )
+                                .id("btn-middle")
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.controller.set_mouse_button(MouseButton::Middle);
+                                    cx.notify();
+                                })),
+                            ),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        div()
+                            .w(px(88.0))
                             .text_xs()
                             .text_color(rgb(palette.text_secondary))
-                            .child(format!("Backend: {}", self.controller.backend.name())),
+                            .child(strings.click_type_label),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .gap_1()
+                            .child(
+                                chip(
+                                    strings.click_type_single.to_string(),
+                                    self.controller.settings.click_type_index == MouseClickType::SingleClick.as_index(),
+                                )
+                                .id("click-single")
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.controller.set_click_type(MouseClickType::SingleClick);
+                                    cx.notify();
+                                })),
+                            )
+                            .child(
+                                chip(
+                                    strings.click_type_double.to_string(),
+                                    self.controller.settings.click_type_index == MouseClickType::DoubleClick.as_index(),
+                                )
+                                .id("click-double")
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.controller.set_click_type(MouseClickType::DoubleClick);
+                                    cx.notify();
+                                })),
+                            ),
                     ),
             );
 
+        // Row 2 Right: Click repeat
+        let repeat_fixed = !self.controller.settings.repeat_until_stopped;
+        let repeat_body = div()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(self.radio(
+                        "radio-repeat-fixed",
+                        strings.repeat_fixed,
+                        repeat_fixed,
+                        palette,
+                        |this, _, _, cx| {
+                            this.controller.set_repeat_until_stopped(false);
+                            cx.notify();
+                        },
+                        cx,
+                    ))
+                    .child(self.numeric_box(
+                        "num-repeat-count",
+                        NumericField::RepeatCount,
+                        repeat_fixed,
+                        92.0,
+                        palette,
+                        cx,
+                    ))
+                    .child(div().text_xs().text_color(rgb(palette.text_secondary)).child(strings.repeat_times)),
+            )
+            .child(self.radio(
+                "radio-repeat-until-stopped",
+                strings.repeat_until_stopped,
+                self.controller.settings.repeat_until_stopped,
+                palette,
+                |this, _, _, cx| {
+                    this.controller.set_repeat_until_stopped(true);
+                    cx.notify();
+                },
+                cx,
+            ));
+
+        // Row 3 Left: Cursor position
+        let fixed_pos = !self.controller.settings.use_current_location;
+        let position_body = div()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(self.radio(
+                "radio-pos-current",
+                strings.current_position,
+                self.controller.settings.use_current_location,
+                palette,
+                |this, _, _, cx| {
+                    this.controller.set_use_current_location(true);
+                    cx.notify();
+                },
+                cx,
+            ))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(self.radio(
+                        "radio-pos-fixed",
+                        strings.pick_location,
+                        fixed_pos,
+                        palette,
+                        |this, _, _, cx| {
+                            this.controller.set_use_current_location(false);
+                            cx.notify();
+                        },
+                        cx,
+                    ))
+                    .child(
+                        div()
+                            .id("btn-pick-location")
+                            .px_2()
+                            .py_1()
+                            .rounded_sm()
+                            .border_1()
+                            .border_color(rgb(if self.controller.is_picking_location {
+                                palette.accent
+                            } else {
+                                palette.input_border
+                            }))
+                            .bg(rgb(palette.subtle_bg))
+                            .text_xs()
+                            .text_color(rgb(palette.text_primary))
+                            .cursor_pointer()
+                            .child(if self.controller.is_picking_location {
+                                "Esc"
+                            } else {
+                                "◎"
+                            })
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                if this.controller.is_picking_location {
+                                    this.controller.cancel_location_pick();
+                                } else {
+                                    this.controller.start_location_pick();
+                                }
+                                cx.notify();
+                            })),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .pl_6()
+                    .child(div().text_xs().text_color(rgb(palette.text_secondary)).child(strings.cursor_x_label))
+                    .child(self.numeric_box("num-x", NumericField::CursorX, fixed_pos, 82.0, palette, cx))
+                    .child(div().text_xs().text_color(rgb(palette.text_secondary)).child(strings.cursor_y_label))
+                    .child(self.numeric_box("num-y", NumericField::CursorY, fixed_pos, 82.0, palette, cx)),
+            );
+
+        // Row 3 Right: Settings
+        let settings_body = div()
+            .flex()
+            .flex_col()
+            .gap_2p5()
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        div()
+                            .w(px(88.0))
+                            .text_xs()
+                            .text_color(rgb(palette.text_secondary))
+                            .child(strings.hotkey_setting_label),
+                    )
+                    .child(
+                        div()
+                            .id("btn-open-hotkey")
+                            .px_3()
+                            .py_1()
+                            .min_w(px(64.0))
+                            .rounded_sm()
+                            .border_1()
+                            .border_color(rgb(palette.input_border))
+                            .bg(rgb(palette.input_bg))
+                            .text_xs()
+                            .text_color(rgb(palette.text_primary))
+                            .cursor_pointer()
+                            .child(self.controller.settings.hotkey_key.clone())
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.controller.hotkey_modal_open = !this.controller.hotkey_modal_open;
+                                cx.notify();
+                            })),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        div()
+                            .w(px(88.0))
+                            .text_xs()
+                            .text_color(rgb(palette.text_secondary))
+                            .child(strings.theme_label),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .gap_1()
+                            .child(
+                                chip(strings.theme_system.to_string(), self.controller.theme_mode() == AppThemeMode::System)
+                                    .id("theme-system")
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.controller.set_theme_mode(AppThemeMode::System);
+                                        cx.notify();
+                                    })),
+                            )
+                            .child(
+                                chip(strings.theme_light.to_string(), self.controller.theme_mode() == AppThemeMode::Light)
+                                    .id("theme-light")
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.controller.set_theme_mode(AppThemeMode::Light);
+                                        cx.notify();
+                                    })),
+                            )
+                            .child(
+                                chip(strings.theme_dark.to_string(), self.controller.theme_mode() == AppThemeMode::Dark)
+                                    .id("theme-dark")
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.controller.set_theme_mode(AppThemeMode::Dark);
+                                        cx.notify();
+                                    })),
+                            ),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        div()
+                            .w(px(88.0))
+                            .text_xs()
+                            .text_color(rgb(palette.text_secondary))
+                            .child(strings.language_label),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .gap_1()
+                            .child(
+                                chip("EN".to_string(), self.controller.localization.current() == AppLanguage::English)
+                                    .id("lang-en")
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.controller.set_language(AppLanguage::English);
+                                        cx.notify();
+                                    })),
+                            )
+                            .child(
+                                chip("VI".to_string(), self.controller.localization.current() == AppLanguage::Vietnamese)
+                                    .id("lang-vi")
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.controller.set_language(AppLanguage::Vietnamese);
+                                        cx.notify();
+                                    })),
+                            )
+                            .child(
+                                chip("ZH".to_string(), self.controller.localization.current() == AppLanguage::ChineseSimplified)
+                                    .id("lang-zh")
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        this.controller.set_language(AppLanguage::ChineseSimplified);
+                                        cx.notify();
+                                    })),
+                            ),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .text_xs()
+                    .text_color(rgb(palette.text_secondary))
+                    .child(div().w(px(88.0)).child(strings.updates_label))
+                    .child(format!("v{} ({})", env!("CARGO_PKG_VERSION"), self.controller.backend.name())),
+            );
+
+        let mut content = div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .max_w(px(640.0))
+            .gap_3();
+
+        if let Some(info) = &self.controller.status_info {
+            content = content.child(
+                div()
+                    .p_2()
+                    .rounded_sm()
+                    .bg(rgb(palette.subtle_bg))
+                    .text_color(rgb(palette.text_primary))
+                    .text_xs()
+                    .child(info.clone()),
+            );
+        }
+
         if let Some(err) = &self.controller.status_error {
-            root = root.child(
+            content = content.child(
                 div()
                     .p_2()
                     .rounded_sm()
@@ -320,33 +725,116 @@ impl Render for AutoClickerView {
             );
         }
 
-        root.child(card(strings.click_interval_header, interval_row))
-            .child(card(strings.click_options_header, options_row))
-            .child(card(strings.click_repeat_header, repeat_row))
-            .child(card(strings.cursor_position_header, position_row))
-            .child(card(strings.settings_header, settings_row))
+        content = content
+            .child(card(strings.click_interval_header, interval_body))
+            .child(
+                div()
+                    .flex()
+                    .gap_3()
+                    .child(div().flex_1().child(card(strings.click_options_header, options_body)))
+                    .child(div().flex_1().child(card(strings.click_repeat_header, repeat_body))),
+            )
+            .child(
+                div()
+                    .flex()
+                    .gap_3()
+                    .child(div().flex_1().child(card(strings.cursor_position_header, position_body)))
+                    .child(div().flex_1().child(card(strings.settings_header, settings_body))),
+            )
             .child(
                 div()
                     .id("start-stop-btn")
-                    .mt_1()
-                    .py_2()
-                    .px_4()
+                    .w_full()
+                    .h(px(40.0))
                     .rounded_md()
                     .flex()
+                    .items_center()
                     .justify_center()
+                    .cursor_pointer()
                     .bg(rgb(if is_running {
                         palette.danger
                     } else {
                         palette.accent
                     }))
                     .text_color(rgb(palette.accent_text))
+                    .text_sm()
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(self.controller.start_stop_label())
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.controller.toggle_start_stop();
                         cx.notify();
                     })),
-            )
+            );
+
+        if self.controller.hotkey_modal_open {
+            let picker = div()
+                .flex()
+                .flex_col()
+                .gap_2()
+                .p_3()
+                .rounded_md()
+                .bg(rgb(palette.card_bg))
+                .border_1()
+                .border_color(rgb(palette.accent))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .child(
+                            div()
+                                .text_xs()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .child(strings.hotkey_dialog_title),
+                        )
+                        .child(
+                            div()
+                                .id("btn-close-hotkey")
+                                .px_2()
+                                .py_0p5()
+                                .rounded_sm()
+                                .text_xs()
+                                .cursor_pointer()
+                                .bg(rgb(palette.subtle_bg))
+                                .child(strings.cancel)
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.controller.hotkey_modal_open = false;
+                                    cx.notify();
+                                })),
+                        ),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap_1p5()
+                        .children(FUNCTION_KEYS.iter().map(|key| {
+                            let key_str = (*key).to_string();
+                            let active = self.controller.settings.hotkey_key == *key;
+                            chip(key_str.clone(), active)
+                                .id(SharedString::from(format!("hk-{key}")))
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.controller.set_hotkey(&key_str);
+                                    cx.notify();
+                                }))
+                        })),
+                );
+            content = content.child(picker);
+        }
+
+        div()
+            .id("root-container")
+            .track_focus(&self.focus_handle)
+            .on_key_down(cx.listener(Self::handle_key_down))
+            .flex()
+            .flex_col()
+            .items_center()
+            .justify_start()
+            .size_full()
+            .p_4()
+            .bg(rgb(palette.window_bg))
+            .text_color(rgb(palette.text_primary))
+            .child(content)
     }
 }
 
@@ -354,15 +842,19 @@ pub fn run_gpui_app(controller: AppController) {
     let app = Application::new();
     app.run(move |cx| {
         let mut controller_opt = Some(controller);
-        let bounds = Bounds::centered(None, size(px(460.0), px(620.0)), cx);
+        let bounds = Bounds::centered(None, size(px(660.0), px(520.0)), cx);
         let _ = cx.open_window(
             WindowOptions {
+                titlebar: Some(TitlebarOptions {
+                    title: Some("Auto Clicker".into()),
+                    ..Default::default()
+                }),
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 ..Default::default()
             },
             move |_window, cx| {
                 let ctrl = controller_opt.take().expect("window opened once");
-                cx.new(|_cx| AutoClickerView::new(ctrl))
+                cx.new(|cx| AutoClickerView::new(ctrl, cx))
             },
         );
     });
