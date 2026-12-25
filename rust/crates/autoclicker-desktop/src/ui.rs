@@ -10,6 +10,7 @@ use crate::state::{AppController, NumericField};
 pub struct AutoClickerView {
     controller: AppController,
     focus_handle: FocusHandle,
+    close_hovered: bool,
 }
 
 impl AutoClickerView {
@@ -37,6 +38,7 @@ impl AutoClickerView {
         Self {
             controller,
             focus_handle,
+            close_hovered: false,
         }
     }
 
@@ -848,6 +850,28 @@ impl Render for AutoClickerView {
             content = content.child(picker);
         }
 
+        let close_color = rgb(if self.close_hovered {
+            0xffffff
+        } else {
+            palette.text_primary
+        });
+
+        let close_icon = canvas(
+            |_, _, _| {},
+            move |bounds, _, window, _| {
+                let mut builder = PathBuilder::stroke(px(1.1));
+                builder.move_to(point(bounds.left(), bounds.top()));
+                builder.line_to(point(bounds.right(), bounds.bottom()));
+                builder.move_to(point(bounds.right(), bounds.top()));
+                builder.line_to(point(bounds.left(), bounds.bottom()));
+                if let Ok(path) = builder.build() {
+                    window.paint_path(path, close_color);
+                }
+            },
+        )
+        .w(px(10.0))
+        .h(px(10.0));
+
         // Custom theme-aware titlebar (independent of OS system theme).
         let titlebar = div()
             .id("custom-titlebar")
@@ -879,6 +903,7 @@ impl Render for AutoClickerView {
                     .child(
                         div()
                             .text_xs()
+                            .line_height(px(12.0))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(rgb(palette.text_primary))
                             .child(strings.app_title),
@@ -897,11 +922,9 @@ impl Render for AutoClickerView {
                             .justify_center()
                             .w(px(46.0))
                             .h_full()
-                            .text_xs()
-                            .text_color(rgb(palette.text_primary))
                             .cursor_pointer()
                             .hover(|s| s.bg(rgb(palette.subtle_bg)))
-                            .child("─")
+                            .child(div().w(px(10.0)).h(px(1.0)).bg(rgb(palette.text_primary)))
                             .on_click(|_, window, _| {
                                 window.minimize_window();
                             }),
@@ -914,11 +937,16 @@ impl Render for AutoClickerView {
                             .justify_center()
                             .w(px(46.0))
                             .h_full()
-                            .text_xs()
-                            .text_color(rgb(palette.text_primary))
                             .cursor_pointer()
                             .hover(|s| s.bg(rgb(palette.subtle_bg)))
-                            .child("□")
+                            .child(
+                                div()
+                                    .w(px(10.0))
+                                    .h(px(10.0))
+                                    .border_1()
+                                    .border_color(rgb(palette.text_primary))
+                                    .rounded(px(1.0)),
+                            )
                             .on_click(|_, window, _| {
                                 window.zoom_window();
                             }),
@@ -931,11 +959,15 @@ impl Render for AutoClickerView {
                             .justify_center()
                             .w(px(46.0))
                             .h_full()
-                            .text_xs()
-                            .text_color(rgb(palette.text_primary))
                             .cursor_pointer()
-                            .hover(|s| s.bg(rgb(0xc42b1c)).text_color(rgb(0xffffff)))
-                            .child("✕")
+                            .hover(|s| s.bg(rgb(0xc42b1c)))
+                            .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
+                                if this.close_hovered != *hovered {
+                                    this.close_hovered = *hovered;
+                                    cx.notify();
+                                }
+                            }))
+                            .child(close_icon)
                             .on_click(|_, window, _| {
                                 window.remove_window();
                             }),
