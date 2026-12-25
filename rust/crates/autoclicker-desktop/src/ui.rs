@@ -969,9 +969,16 @@ impl Render for AutoClickerView {
 pub fn run_gpui_app(controller: AppController) {
     let app = gpui_platform::application();
     app.run(move |cx| {
+        cx.on_window_closed(|cx, _window_id| {
+            if cx.windows().is_empty() {
+                cx.quit();
+            }
+        })
+        .detach();
+
         let mut controller_opt = Some(controller);
         let bounds = Bounds::centered(None, size(px(660.0), px(600.0)), cx);
-        let _ = cx.open_window(
+        cx.open_window(
             WindowOptions {
                 titlebar: Some(TitlebarOptions {
                     title: Some("Auto Clicker".into()),
@@ -987,6 +994,8 @@ pub fn run_gpui_app(controller: AppController) {
                 let ctrl = controller_opt.take().expect("window opened once");
                 cx.new(|cx| AutoClickerView::new(ctrl, cx))
             },
-        );
+        )
+        .detach_and_log_err(cx);
+        cx.activate(true);
     });
 }
