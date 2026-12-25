@@ -1,11 +1,26 @@
+use std::str::FromStr;
 use std::sync::atomic::AtomicBool;
 use std::sync::{mpsc, Arc};
 
+use autoclicker_core::update_client::{
+    download_and_verify_update, fetch_latest_release, launch_updater,
+};
 use autoclicker_core::{
     AppLanguage, AppSettings, AppThemeMode, AutoClickEngine, EngineEvent, LocalizationService,
     LocalizedStrings, MouseButton, MouseClickType, PlatformBackend, PlatformError, Point,
-    ResolvedTheme, SettingsService, ThemePalette,
+    ReleaseVersion, ResolvedTheme, SettingsService, ThemePalette, UpdateCheckResult,
+    UpdateReleaseInfo,
 };
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UpdateState {
+    Idle,
+    Checking,
+    UpToDate(String),
+    Available(UpdateReleaseInfo),
+    Downloading(String),
+    Error(String),
+}
 
 #[cfg_attr(not(feature = "gpui-ui"), allow(dead_code))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,6 +62,8 @@ pub enum UiEvent {
     HotkeyPressed,
     Engine(EngineEvent),
     LocationPicked(Result<Point, PlatformError>),
+    UpdateChecked(Result<UpdateCheckResult, String>),
+    UpdateReady(Result<(std::path::PathBuf, std::path::PathBuf), String>),
 }
 
 #[cfg_attr(not(feature = "gpui-ui"), allow(dead_code))]
@@ -62,6 +79,8 @@ pub struct AppController {
     pub is_picking_location: bool,
     pub active_field: Option<NumericField>,
     pub field_buffer: String,
+    pub update_state: UpdateState,
+    pub should_quit_for_update: bool,
     event_tx: mpsc::Sender<UiEvent>,
     event_rx: mpsc::Receiver<UiEvent>,
     pick_cancel: Option<Arc<AtomicBool>>,
@@ -93,6 +112,8 @@ impl AppController {
             is_picking_location: false,
             active_field: None,
             field_buffer: String::new(),
+            update_state: UpdateState::Idle,
+            should_quit_for_update: false,
             event_tx,
             event_rx,
             pick_cancel: None,
@@ -103,6 +124,52 @@ impl AppController {
         let _ = controller.backend.hotkey().set_key(&saved_key);
         controller.start_hotkey_listener();
         controller
+    }
+
+    pub fn current_version() -> ReleaseVersion {
+        ReleaseVersion::from_str(env!("CARGO_PKG_VERSION"))
+            .unwrap_or_else(|_| ReleaseVersion::new(0, 1, 0))
+    }
+
+    pub fn check_for_updates(&mut self) {
+        if matches!(
+            self.update_state,
+            UpdateState::Checking | UpdateState::Downloading(_)
+        ) {
+            return;
+        }
+        self.update_state = UpdateState::Checking;
+        let tx = self.event_tx.clone();
+        let current = Self::current_version();
+        std::thread::Builder::new()
+            .name("update-checker".to_string())
+            .spawn(move || {
+                let result = fetch_latest_release(current);
+                let _ = tx.send(UiEvent::UpdateChecked(result));
+            })
+            .ok();
+    }
+
+    pub fn start_update_download(&mut self) {
+        let release = match &self.update_state {
+            UpdateState::Available(info) => info.clone(),
+            _ => return,
+        };
+        let tag = release.tag_name.clone();
+        self.update_state = UpdateState::Downloading(tag);
+        let tx = self.event_tx.clone();
+        let current = Self::current_version();
+        std::thread::Builder::new()
+            .name("update-downloader".to_string())
+            .spawn(move || {
+                let result = download_and_verify_update(&release, current);
+                let _ = tx.send(UiEvent::UpdateReady(result));
+            })
+            .ok();
+    }
+
+    pub fn dismiss_update_status(&mut self) {
+        self.update_state = UpdateState::Idle;
     }
 
     pub fn start_hotkey_listener(&mut self) {
@@ -118,7 +185,7 @@ impl AppController {
         }
     }
 
-    /// Drains any pending background events (global hotkey, engine state, picked coords).
+    /// Drains any pending background events (global hotkey, engine state, picked coords, updates).
     /// Returns `true` if UI should repaint.
     pub fn drain_events(&mut self) -> bool {
         let mut dirty = false;
@@ -154,6 +221,30 @@ impl AppController {
                     self.status_info = None;
                     self.status_error =
                         Some(format!("{}: {err}", self.strings().error_title_location_pick));
+                }
+                UiEvent::UpdateChecked(Ok(check)) => {
+                    if check.is_update_available() {
+                        self.update_state = UpdateState::Available(check.latest_release);
+                    } else {
+                        self.update_state =
+                            UpdateState::UpToDate(check.current_version.display_tag());
+                    }
+                }
+                UiEvent::UpdateChecked(Err(err)) => {
+                    self.update_state = UpdateState::Error(err);
+                }
+                UiEvent::UpdateReady(Ok((package_path, cleanup_dir))) => {
+                    match launch_updater(&package_path, &cleanup_dir) {
+                        Ok(()) => {
+                            self.should_quit_for_update = true;
+                        }
+                        Err(err) => {
+                            self.update_state = UpdateState::Error(err);
+                        }
+                    }
+                }
+                UiEvent::UpdateReady(Err(err)) => {
+                    self.update_state = UpdateState::Error(err);
                 }
             }
         }

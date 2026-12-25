@@ -5,7 +5,7 @@ use autoclicker_core::{
 };
 use gpui::*;
 
-use crate::state::{AppController, NumericField};
+use crate::state::{AppController, NumericField, UpdateState};
 
 pub struct AutoClickerView {
     controller: AppController,
@@ -17,7 +17,7 @@ impl AutoClickerView {
     pub fn new(controller: AppController, cx: &mut Context<Self>) -> Self {
         let focus_handle = cx.focus_handle();
 
-        // Poll global hotkey, engine state, and location picker events on the UI thread.
+        // Poll global hotkey, engine state, location picker, and update events on the UI thread.
         cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor()
@@ -25,7 +25,11 @@ impl AutoClickerView {
                     .await;
                 let keep_alive = this.update(cx, |view, cx| {
                     if view.controller.drain_events() {
-                        cx.notify();
+                        if view.controller.should_quit_for_update {
+                            cx.quit();
+                        } else {
+                            cx.notify();
+                        }
                     }
                 });
                 if keep_alive.is_err() {
@@ -692,22 +696,55 @@ impl Render for AutoClickerView {
                     .flex()
                     .items_center()
                     .gap_2()
-                    .text_xs()
-                    .text_color(rgb(palette.text_secondary))
-                    .child(div().w(px(88.0)).child(strings.updates_label))
-                    .child(format!("v{} ({})", env!("CARGO_PKG_VERSION"), self.controller.backend.name())),
+                    .child(
+                        div()
+                            .w(px(88.0))
+                            .text_xs()
+                            .text_color(rgb(palette.text_secondary))
+                            .child(strings.updates_label),
+                    )
+                    .child(
+                        div()
+                            .id("btn-check-updates")
+                            .px_2p5()
+                            .py_1()
+                            .rounded_sm()
+                            .border_1()
+                            .border_color(rgb(palette.input_border))
+                            .bg(rgb(palette.subtle_bg))
+                            .text_xs()
+                            .text_color(rgb(palette.text_primary))
+                            .cursor_pointer()
+                            .hover(|s| s.border_color(rgb(palette.accent)))
+                            .child(match self.controller.update_state {
+                                UpdateState::Checking => strings.checking_updates,
+                                _ => strings.check_updates,
+                            })
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.controller.check_for_updates();
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(rgb(palette.text_secondary))
+                            .child(format!("v{}", env!("CARGO_PKG_VERSION"))),
+                    ),
             );
 
         let mut content = div()
             .flex()
             .flex_col()
+            .flex_shrink_0()
             .w_full()
-            .max_w(px(640.0))
+            .max_w(px(648.0))
             .gap_3();
 
         if let Some(info) = &self.controller.status_info {
             content = content.child(
                 div()
+                    .flex_shrink_0()
                     .p_2()
                     .rounded_sm()
                     .bg(rgb(palette.subtle_bg))
@@ -720,6 +757,7 @@ impl Render for AutoClickerView {
         if let Some(err) = &self.controller.status_error {
             content = content.child(
                 div()
+                    .flex_shrink_0()
                     .p_2()
                     .rounded_sm()
                     .bg(rgb(palette.danger_bg))
@@ -729,10 +767,149 @@ impl Render for AutoClickerView {
             );
         }
 
+        match &self.controller.update_state {
+            UpdateState::Idle | UpdateState::Checking => {}
+            UpdateState::UpToDate(ver) => {
+                content = content.child(
+                    div()
+                        .flex_shrink_0()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .px_3()
+                        .py_2()
+                        .rounded_sm()
+                        .bg(rgb(palette.subtle_bg))
+                        .text_xs()
+                        .text_color(rgb(palette.text_primary))
+                        .child(format!("{}: {ver}", strings.update_up_to_date_title))
+                        .child(
+                            div()
+                                .id("btn-dismiss-update")
+                                .px_2()
+                                .py_0p5()
+                                .rounded_sm()
+                                .cursor_pointer()
+                                .text_color(rgb(palette.text_secondary))
+                                .child("✕")
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.controller.dismiss_update_status();
+                                    cx.notify();
+                                })),
+                        ),
+                );
+            }
+            UpdateState::Available(release) => {
+                let tag = release.tag_name.clone();
+                content = content.child(
+                    div()
+                        .flex_shrink_0()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap_2()
+                        .px_3()
+                        .py_2()
+                        .rounded_sm()
+                        .bg(rgb(palette.card_bg))
+                        .border_1()
+                        .border_color(rgb(palette.accent))
+                        .text_xs()
+                        .child(
+                            div()
+                                .text_color(rgb(palette.text_primary))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .child(format!("{}: {tag}", strings.update_available_title)),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap_2()
+                                .child(
+                                    div()
+                                        .id("btn-update-now")
+                                        .px_2p5()
+                                        .py_1()
+                                        .rounded_sm()
+                                        .cursor_pointer()
+                                        .bg(rgb(palette.accent))
+                                        .text_color(rgb(palette.accent_text))
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .child(strings.update_now)
+                                        .on_click(cx.listener(|this, _, _, cx| {
+                                            this.controller.start_update_download();
+                                            cx.notify();
+                                        })),
+                                )
+                                .child(
+                                    div()
+                                        .id("btn-cancel-update")
+                                        .px_2()
+                                        .py_1()
+                                        .rounded_sm()
+                                        .cursor_pointer()
+                                        .bg(rgb(palette.subtle_bg))
+                                        .text_color(rgb(palette.text_primary))
+                                        .child(strings.cancel)
+                                        .on_click(cx.listener(|this, _, _, cx| {
+                                            this.controller.dismiss_update_status();
+                                            cx.notify();
+                                        })),
+                                ),
+                        ),
+                );
+            }
+            UpdateState::Downloading(tag) => {
+                content = content.child(
+                    div()
+                        .flex_shrink_0()
+                        .px_3()
+                        .py_2()
+                        .rounded_sm()
+                        .bg(rgb(palette.subtle_bg))
+                        .text_xs()
+                        .text_color(rgb(palette.text_primary))
+                        .child(format!("{}: {tag}...", strings.update_downloading_title)),
+                );
+            }
+            UpdateState::Error(msg) => {
+                content = content.child(
+                    div()
+                        .flex_shrink_0()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap_2()
+                        .px_3()
+                        .py_2()
+                        .rounded_sm()
+                        .bg(rgb(palette.danger_bg))
+                        .text_xs()
+                        .text_color(rgb(palette.danger))
+                        .child(format!("{}: {msg}", strings.update_failed_title))
+                        .child(
+                            div()
+                                .id("btn-dismiss-update-err")
+                                .px_2()
+                                .py_0p5()
+                                .rounded_sm()
+                                .cursor_pointer()
+                                .child("✕")
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.controller.dismiss_update_status();
+                                    cx.notify();
+                                })),
+                        ),
+                );
+            }
+        }
+
         content = content
-            .child(card(strings.click_interval_header, interval_body))
+            .child(div().flex_shrink_0().child(card(strings.click_interval_header, interval_body)))
             .child(
                 div()
+                    .flex_shrink_0()
                     .flex()
                     .w_full()
                     .items_stretch()
@@ -752,6 +929,7 @@ impl Render for AutoClickerView {
             )
             .child(
                 div()
+                    .flex_shrink_0()
                     .flex()
                     .w_full()
                     .items_stretch()
@@ -772,8 +950,9 @@ impl Render for AutoClickerView {
             .child(
                 div()
                     .id("start-stop-btn")
+                    .flex_shrink_0()
                     .w_full()
-                    .h(px(40.0))
+                    .h(px(42.0))
                     .rounded_md()
                     .flex()
                     .items_center()
@@ -875,6 +1054,7 @@ impl Render for AutoClickerView {
         // Custom theme-aware titlebar (independent of OS system theme).
         let titlebar = div()
             .id("custom-titlebar")
+            .flex_shrink_0()
             .flex()
             .items_center()
             .justify_between()
@@ -1009,7 +1189,7 @@ pub fn run_gpui_app(controller: AppController) {
         .detach();
 
         let mut controller_opt = Some(controller);
-        let bounds = Bounds::centered(None, size(px(660.0), px(600.0)), cx);
+        let bounds = Bounds::centered(None, size(px(680.0), px(660.0)), cx);
         cx.open_window(
             WindowOptions {
                 titlebar: Some(TitlebarOptions {
@@ -1019,7 +1199,7 @@ pub fn run_gpui_app(controller: AppController) {
                 }),
                 window_decorations: Some(WindowDecorations::Client),
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
-                window_min_size: Some(size(px(640.0), px(580.0))),
+                window_min_size: Some(size(px(660.0), px(620.0))),
                 ..Default::default()
             },
             move |_window, cx| {

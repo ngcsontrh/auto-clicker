@@ -24,6 +24,7 @@ rand = "0.10"
 sha2 = "0.11"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 tempfile = "3"
+ureq = "3"
 autoclicker-core = { path = "crates/autoclicker-core" }
 autoclicker-platform-win32 = { path = "crates/autoclicker-platform-win32" }
 autoclicker-platform-wayland = { path = "crates/autoclicker-platform-wayland" }
