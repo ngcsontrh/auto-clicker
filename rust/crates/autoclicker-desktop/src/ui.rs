@@ -232,6 +232,8 @@ impl Render for AutoClickerView {
             div()
                 .flex()
                 .flex_col()
+                .h_full()
+                .w_full()
                 .gap_3()
                 .p_3()
                 .rounded_md()
@@ -730,16 +732,44 @@ impl Render for AutoClickerView {
             .child(
                 div()
                     .flex()
+                    .w_full()
+                    .items_stretch()
                     .gap_3()
-                    .child(div().flex_1().child(card(strings.click_options_header, options_body)))
-                    .child(div().flex_1().child(card(strings.click_repeat_header, repeat_body))),
+                    .child(
+                        div()
+                            .flex_1()
+                            .basis(px(0.0))
+                            .min_w_0()
+                            .child(card(strings.click_options_header, options_body)),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .basis(px(0.0))
+                            .min_w_0()
+                            .child(card(strings.click_repeat_header, repeat_body)),
+                    ),
             )
             .child(
                 div()
                     .flex()
+                    .w_full()
+                    .items_stretch()
                     .gap_3()
-                    .child(div().flex_1().child(card(strings.cursor_position_header, position_body)))
-                    .child(div().flex_1().child(card(strings.settings_header, settings_body))),
+                    .child(
+                        div()
+                            .flex_1()
+                            .basis(px(0.0))
+                            .min_w_0()
+                            .child(card(strings.cursor_position_header, position_body)),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .basis(px(0.0))
+                            .min_w_0()
+                            .child(card(strings.settings_header, settings_body)),
+                    ),
             )
             .child(
                 div()
@@ -822,34 +852,139 @@ impl Render for AutoClickerView {
             content = content.child(picker);
         }
 
+        // Custom theme-aware titlebar (independent of OS system theme).
+        let titlebar = div()
+            .id("custom-titlebar")
+            .flex()
+            .items_center()
+            .justify_between()
+            .w_full()
+            .h(px(36.0))
+            .bg(rgb(palette.window_bg))
+            .border_b_1()
+            .border_color(rgb(palette.card_border))
+            .child(
+                div()
+                    .id("titlebar-drag-area")
+                    .window_control_area(WindowControlArea::Drag)
+                    .flex()
+                    .items_center()
+                    .flex_1()
+                    .h_full()
+                    .pl_3()
+                    .gap_2()
+                    .child(
+                        div()
+                            .w(px(10.0))
+                            .h(px(10.0))
+                            .rounded_full()
+                            .bg(rgb(palette.accent)),
+                    )
+                    .child(
+                        div()
+                            .text_xs()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(rgb(palette.text_primary))
+                            .child(strings.app_title),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .h_full()
+                    .child(
+                        div()
+                            .id("win-btn-min")
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .w(px(46.0))
+                            .h_full()
+                            .text_xs()
+                            .text_color(rgb(palette.text_primary))
+                            .cursor_pointer()
+                            .hover(|s| s.bg(rgb(palette.subtle_bg)))
+                            .child("─")
+                            .on_click(|_, window, _| {
+                                window.minimize_window();
+                            }),
+                    )
+                    .child(
+                        div()
+                            .id("win-btn-max")
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .w(px(46.0))
+                            .h_full()
+                            .text_xs()
+                            .text_color(rgb(palette.text_primary))
+                            .cursor_pointer()
+                            .hover(|s| s.bg(rgb(palette.subtle_bg)))
+                            .child("□")
+                            .on_click(|_, window, _| {
+                                window.zoom_window();
+                            }),
+                    )
+                    .child(
+                        div()
+                            .id("win-btn-close")
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .w(px(46.0))
+                            .h_full()
+                            .text_xs()
+                            .text_color(rgb(palette.text_primary))
+                            .cursor_pointer()
+                            .hover(|s| s.bg(rgb(0xc42b1c)).text_color(rgb(0xffffff)))
+                            .child("✕")
+                            .on_click(|_, window, _| {
+                                window.remove_window();
+                            }),
+                    ),
+            );
+
         div()
             .id("root-container")
             .track_focus(&self.focus_handle)
             .on_key_down(cx.listener(Self::handle_key_down))
             .flex()
             .flex_col()
-            .items_center()
-            .justify_start()
             .size_full()
-            .p_4()
             .bg(rgb(palette.window_bg))
             .text_color(rgb(palette.text_primary))
-            .child(content)
+            .child(titlebar)
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .w_full()
+                    .items_center()
+                    .justify_start()
+                    .p_4()
+                    .child(content),
+            )
     }
 }
 
 pub fn run_gpui_app(controller: AppController) {
-    let app = Application::new();
+    let app = gpui_platform::application();
     app.run(move |cx| {
         let mut controller_opt = Some(controller);
-        let bounds = Bounds::centered(None, size(px(660.0), px(520.0)), cx);
+        let bounds = Bounds::centered(None, size(px(660.0), px(600.0)), cx);
         let _ = cx.open_window(
             WindowOptions {
                 titlebar: Some(TitlebarOptions {
                     title: Some("Auto Clicker".into()),
+                    appears_transparent: true,
                     ..Default::default()
                 }),
+                window_decorations: Some(WindowDecorations::Client),
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
+                window_min_size: Some(size(px(640.0), px(580.0))),
                 ..Default::default()
             },
             move |_window, cx| {

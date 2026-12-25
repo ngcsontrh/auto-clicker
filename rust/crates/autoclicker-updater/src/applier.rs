@@ -34,7 +34,10 @@ pub fn apply_zip_package(
         let mut entry = archive
             .by_index(idx)
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))?;
-        let name = entry.name().to_string();
+        let name = entry
+            .name()
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))?
+            .into_owned();
         if name.is_empty() {
             continue;
         }
@@ -97,10 +100,9 @@ fn extract_with_retry(
     for attempt in 1..=attempts {
         match write_and_replace(&temp_dest, destination, &buffer) {
             Ok(()) => return Ok(()),
-            Err(err) if attempt < attempts => {
+            Err(_) if attempt < attempts => {
                 cleanup_best_effort(&temp_dest);
                 thread::sleep(retry_delay);
-                let _ = err;
             }
             Err(err) => {
                 cleanup_best_effort(&temp_dest);

@@ -413,6 +413,7 @@ mod tests {
     fn controller_edits_and_steps_numeric_fields() {
         let backend = Arc::new(NoopPlatformBackend::new());
         let mut ctrl = AppController::new(backend);
+        ctrl.settings = AppSettings::default();
 
         ctrl.begin_edit_field(NumericField::Milliseconds);
         ctrl.pop_field_char();

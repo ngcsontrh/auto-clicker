@@ -115,6 +115,6 @@ pub fn find_checksum_for_asset(checksums_content: &str, asset_name: &str) -> Opt
 
 pub fn verify_sha256(bytes: &[u8], expected_hex: &str) -> bool {
     let digest = Sha256::digest(bytes);
-    let actual = format!("{digest:x}");
+    let actual: String = digest.iter().map(|b| format!("{b:02x}")).collect();
     actual.eq_ignore_ascii_case(expected_hex.trim())
 }
