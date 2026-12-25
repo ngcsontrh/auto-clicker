@@ -1,0 +1,36 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/autoclicker-core",
+    "crates/autoclicker-platform-win32",
+    "crates/autoclicker-platform-wayland",
+    "crates/autoclicker-updater",
+    "crates/autoclicker-desktop",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["ngcsontrh"]
+repository = "https://github.com/ngcsontrh/auto-clicker"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+directories = "6"
+rand = "0.9"
+sha2 = "0.10"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+tempfile = "3"
+autoclicker-core = { path = "crates/autoclicker-core" }
+autoclicker-platform-win32 = { path = "crates/autoclicker-platform-win32" }
+autoclicker-platform-wayland = { path = "crates/autoclicker-platform-wayland" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+

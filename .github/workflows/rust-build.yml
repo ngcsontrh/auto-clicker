@@ -1,0 +1,66 @@
+name: Rust Windows Portable Build
+
+on:
+  push:
+    branches:
+      - migration
+    paths:
+      - 'rust/**'
+      - '.github/workflows/rust-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-win-x64:
+    name: Build Windows x64 (GPUI Portable)
+    runs-on: windows-latest
+
+    defaults:
+      run:
+        working-directory: rust
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Run workspace unit tests
+        run: cargo test --workspace --target x86_64-pc-windows-msvc
+
+      - name: Build release binaries (desktop GPUI + updater)
+        run: |
+          cargo build --release --target x86_64-pc-windows-msvc -p autoclicker-desktop --features gpui-ui
+          cargo build --release --target x86_64-pc-windows-msvc -p autoclicker-updater
+
+      - name: Package portable zip
+        shell: pwsh
+        run: |
+          $outDir = "dist\AutoClicker-Rust-win-x64"
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          Copy-Item "target\x86_64-pc-windows-msvc\release\autoclicker-desktop.exe" "$outDir\"
+          Copy-Item "target\x86_64-pc-windows-msvc\release\autoclicker-updater.exe" "$outDir\"
+          $zipPath = "dist\AutoClicker-Rust-win-x64.zip"
+          Compress-Archive -Path "$outDir\*" -DestinationPath $zipPath -Force
+          $hash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLower()
+          "$hash  AutoClicker-Rust-win-x64.zip" | Out-File -FilePath "dist\SHA256SUMS.txt" -Encoding ascii
+          Get-ChildItem dist
+
+      - name: Upload portable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoClicker-Rust-win-x64
+          path: |
+            rust/dist/AutoClicker-Rust-win-x64.zip
+            rust/dist/SHA256SUMS.txt
+          if-no-files-found: error

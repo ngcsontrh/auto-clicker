@@ -1,0 +1,23 @@
+[package]
+name = "autoclicker-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+# Enable the native GPUI window backend when building with platform graphics libs
+# (Win32 on Windows, or libwayland-dev / libxkbcommon-dev / vulkan on Linux).
+gpui-ui = ["dep:gpui"]
+
+[dependencies]
+autoclicker-core.workspace = true
+gpui = { version = "0.2.2", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+autoclicker-platform-win32.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+autoclicker-platform-wayland.workspace = true
